@@ -1,0 +1,30 @@
+# Monorepo: Kotlin/Native CLI and Rust core
+
+Rust owns the policy, platform adapters, and MCP. Kotlin/Native owns command routing and presentation. Tessera is optional for provisioning the inspector during the bootstrap; it is never required for machine JSON. Moon coordinates tasks across releaseable boundaries.
+
+| Moon project | Package | Why it exists |
+| --- | --- | --- |
+| core | crates/core | Typed runtime capabilities, later sessions and action semantics, without OS coupling. |
+| ffi | crates/ffi | Stable C boundary for native clients; it owns export types and memory rules, not business logic. |
+| adapter-windows | crates/windows | First portable geometry helper. The native Windows automation adapter is still a separate milestone. |
+| mcp | crates/mcp | Read-only stdio bridge for the first verified capability tool. |
+| cli | apps/cli | Kotlin/Native executable linked to the Rust static library through cinterop. |
+| terminal-ui | packages/terminal-ui | One interactive inspector implemented with Tessera, without loading it for JSON commands. |
+| mcp-probe | tools/mcp-probe | Deterministic protocol client and synthetic fixtures; no LLM, no account or desktop actions. |
+
+## Build and check
+
+Use the Rust, JDK, Gradle and Moon versions in the root mise manifest. Keep an ordinary compiler and platform linker on PATH. At the root, run:
+
+```sh
+moon run ffi:test mcp:test mcp-probe:test
+moon run cli:smoke
+```
+
+The C ABI is documented in [octo.h](../crates/ffi/include/octo.h). The bootstrap exposes only ABI version and a borrowed immutable JSON capabilities string. No arbitrary process execution, global input, or network listener is exposed. The real MCP probe compares its output against the C example or CLI's JSON receipt (see [probe instructions](../tools/mcp-probe/README.md)).
+
+### Tessera inspector
+
+On macOS/Linux, set OCTO_TESSERA_DIR to a checkout of Tessera at 57f3cab3afa365d77ed40b7336203f17519d483c and run `moon run cli:build`. This uses a Gradle composite; it does not assume an unpublished Maven artifact exists. The inspector is explicit (`octo inspect`); `octo inspect --snapshot=octo.svg --size=84x24` requests a headless Tessera layout export, not a screenshot of a live desktop.
+
+On Windows, begin with the same plain Kotlin CLI and the Rust GNU static library. Kotlin/Native uses mingwX64; Windows runtime proof is not implied by the target declaration. The Tessera module is not linked until Tessera has a native Windows console backend. Keep terminal behavior and Windows automation separate: Tessera owns terminal modes, key input and resizing; the Octo Rust adapter owns UI Automation, target identity, and screen input. Do not add a POSIX compatibility dependency to imply native parity.

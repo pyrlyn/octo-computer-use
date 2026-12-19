@@ -1,0 +1,2 @@
+# Gradle compiles this package as an optional CLI dependency.
+id: terminal-ui

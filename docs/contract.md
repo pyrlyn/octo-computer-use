@@ -1,6 +1,6 @@
 # Proposed contract: v0
 
-These are proposed names, not available commands. The embeddable API uses the same operation inputs and response types as the CLI and MCP. MCP uses stdio per the [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); CLI stdout carries result JSON, and diagnostics go to stderr.
+The session and action names below are proposed. The bootstrap implements only capability discovery: C ABI: `octo_abi_version` and `octo_capabilities_json`; Kotlin CLI: `octo doctor --json`; MCP: `octo_capabilities`. The embeddable API uses the same operation inputs and response types as the CLI and MCP. MCP uses stdio per the [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); CLI stdout carries result JSON, and diagnostics go to stderr.
 
 | API | CLI | MCP tool |
 | --- | --- | --- |

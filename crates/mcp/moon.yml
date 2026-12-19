@@ -1,0 +1,15 @@
+dependsOn:
+  - core
+tasks:
+  build:
+    command: 'cargo build --locked -p octo-mcp'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+  test:
+    command: 'cargo test --locked -p octo-mcp'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false

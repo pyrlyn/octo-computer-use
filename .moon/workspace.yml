@@ -1,0 +1,8 @@
+projects:
+  core: crates/core
+  ffi: crates/ffi
+  adapter-windows: crates/windows
+  cli: apps/cli
+  terminal-ui: packages/terminal-ui
+  mcp: crates/mcp
+  mcp-probe: tools/mcp-probe

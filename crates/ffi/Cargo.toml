@@ -1,0 +1,12 @@
+[package]
+name = "octo-ffi"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "octo_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+octo-core = { path = "../core" }

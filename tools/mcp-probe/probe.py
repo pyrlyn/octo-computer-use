@@ -1,0 +1,196 @@
+"""Check a supplied local Octo MCP process without a model or desktop actions."""
+
+import argparse
+import json
+import queue
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+
+VERSION = "2025-11-25"
+TOOL = "octo_capabilities"
+MAX_LINE = 256 * 1024
+
+
+class ProbeError(Exception):
+    pass
+
+
+def _reader(stream, messages):
+    def push(value):
+        try:
+            messages.put_nowait(value)
+            return True
+        except queue.Full:
+            try:
+                messages.get_nowait()
+            except queue.Empty:
+                pass
+            messages.put_nowait(ProbeError("too many MCP frames queued"))
+            return False
+
+    try:
+        while line := stream.readline(MAX_LINE + 1):
+            if len(line) > MAX_LINE or not line.endswith(b"\n"):
+                push(ProbeError("oversized or unterminated MCP frame"))
+                return
+            try:
+                if not push(json.loads(line.decode("utf-8"))):
+                    return
+            except (UnicodeError, ValueError):
+                push(ProbeError("invalid UTF-8 JSON on MCP stdout"))
+                return
+        push(ProbeError("MCP process closed stdout"))
+    except OSError:
+        push(ProbeError("could not read MCP stdout"))
+
+
+def _request(proc, messages, method, params, ident, deadline):
+    payload = {"jsonrpc": "2.0", "method": method, "params": params}
+    if ident is not None:
+        payload["id"] = ident
+    try:
+        proc.stdin.write((json.dumps(payload) + "\n").encode("utf-8"))
+        proc.stdin.flush()
+    except OSError as exc:
+        raise ProbeError(f"MCP process closed stdin at {method}") from exc
+    if ident is None:
+        return None
+
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProbeError(f"timeout waiting for {method}")
+        try:
+            response = messages.get(timeout=remaining)
+        except queue.Empty as exc:
+            raise ProbeError(f"timeout waiting for {method}") from exc
+        if isinstance(response, ProbeError):
+            raise response
+        if not isinstance(response, dict) or response.get("jsonrpc") != "2.0":
+            raise ProbeError(f"invalid JSON-RPC message at {method}")
+        # A server may emit notifications. This probe exposes no client
+        # capabilities and declines unexpected server requests or responses.
+        if "method" in response and "id" not in response:
+            continue
+        if type(response.get("id")) is not int or response["id"] != ident:
+            raise ProbeError(f"unexpected JSON-RPC message at {method}")
+        if "error" in response:
+            raise ProbeError(f"JSON-RPC error at {method}")
+        if not isinstance(response.get("result"), dict):
+            raise ProbeError(f"missing object result at {method}")
+        return response["result"]
+
+
+def _shutdown(proc):
+    try:
+        proc.stdin.close()
+    except OSError:
+        pass
+    try:
+        return proc.wait(timeout=0.25)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
+    try:
+        proc.wait(timeout=0.5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=0.5)
+    return None
+
+
+def _capabilities(result, expected):
+    if result.get("isError", False) is not False:
+        raise ProbeError("octo_capabilities reported an error")
+    value = result.get("structuredContent")
+    if not isinstance(value, dict):
+        raise ProbeError("octo_capabilities did not return structuredContent")
+    if (
+        type(value.get("abi_version")) is not int
+        or value["abi_version"] <= 0
+        or not isinstance(value.get("adapters"), list)
+        or type(value.get("live_input")) is not bool
+    ):
+        raise ProbeError("invalid Octo capability fields")
+    if expected is not None and json.dumps(value, sort_keys=True) != json.dumps(
+        expected, sort_keys=True
+    ):
+        raise ProbeError("MCP capabilities differ from the expected API/CLI result")
+    return value
+
+
+def run_probe(command, timeout, expected=None):
+    if not command:
+        raise ProbeError("provide the local MCP process after --")
+    deadline = time.monotonic() + timeout
+    try:
+        proc = subprocess.Popen(
+            command, shell=False, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError as exc:
+        raise ProbeError("could not launch the supplied MCP process") from exc
+    with proc.stdout:
+        # The total transaction deadline bounds waiting when a fixture stalls.
+        # Read only one bounded frame at a time; stop if a child floods stdout.
+        messages = queue.Queue(maxsize=128)
+        reader = threading.Thread(target=_reader, args=(proc.stdout, messages), daemon=True)
+        reader.start()
+        try:
+            def request(method, params, ident):
+                return _request(proc, messages, method, params, ident, deadline)
+
+            initialized = request("initialize", {
+                "protocolVersion": VERSION,
+                "capabilities": {},
+                "clientInfo": {"name": "octo-mcp-probe", "version": "0.1.0"},
+            }, 1)
+            if initialized.get("protocolVersion") != VERSION:
+                raise ProbeError("unsupported MCP protocol version")
+            if not isinstance(initialized.get("capabilities"), dict) or not isinstance(
+                initialized["capabilities"].get("tools"), dict
+            ):
+                raise ProbeError("server does not advertise MCP tools")
+            request("notifications/initialized", {}, None)
+            listed = request("tools/list", {}, 2)
+            tools = listed.get("tools")
+            if not isinstance(tools, list) or not any(
+                isinstance(item, dict) and item.get("name") == TOOL for item in tools
+            ):
+                raise ProbeError("tools/list does not advertise octo_capabilities")
+            value = _capabilities(request("tools/call", {
+                "name": TOOL, "arguments": {},
+            }, 3), expected)
+        finally:
+            exit_code = _shutdown(proc)
+    if exit_code != 0:
+        raise ProbeError("MCP process did not exit cleanly after stdin closed")
+    return value
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--timeout", type=float, default=5.0)
+    parser.add_argument("--expect-json", type=Path, help="compare with the JSON from the C ABI or CLI")
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    opts = parser.parse_args(argv)
+    if not 0 < opts.timeout <= 60:
+        parser.error("--timeout must be greater than zero and at most 60 seconds")
+    command = opts.command[1:] if opts.command[:1] == ["--"] else opts.command
+    try:
+        expected = json.loads(opts.expect_json.read_bytes()) if opts.expect_json else None
+        if opts.expect_json and not isinstance(expected, dict):
+            raise ProbeError("expected capabilities must be a JSON object")
+        result = run_probe(command, opts.timeout, expected)
+    except (ProbeError, OSError, ValueError) as exc:
+        print(f"probe: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

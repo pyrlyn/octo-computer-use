@@ -1,0 +1,6 @@
+tasks:
+  test:
+    command: 'python3 -m unittest -v'
+    toolchains: system
+    options:
+      cache: false

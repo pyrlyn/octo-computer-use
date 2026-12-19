@@ -13,4 +13,4 @@ This is the delivery queue, not a list of implemented features. Details and acce
 
 Start with the fake core and the three transport contracts. In parallel, scope platform fixtures but do not implement three operating systems at once. Deliver the macOS vertical slice first; claim Windows/Linux capabilities only after their own native runs.
 
-Initial documentation and the pure Windows coordinate helper are not proof of a native adapter, CLI or MCP server.
+The bootstrap exercises capability reporting only. Sessions, live native adapters and mutating MCP operations are not delivered. Tessera's separate Windows terminal adaptation must preserve Linux/macOS behavior and pass native Windows acceptance.
