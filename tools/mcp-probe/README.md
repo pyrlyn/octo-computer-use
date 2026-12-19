@@ -1,18 +1,22 @@
 # Octo MCP probe
 
-A deterministic Python 3.10+ stdlib test client. It runs an explicitly supplied
-local child command over MCP stdio and calls only the read-only
-`octo_capabilities` tool. No model, network transport, shell or UI is needed.
+A deterministic Python 3.10+ stdlib test client. The CLI launches the workspace's
+standard debug build of Octo over stdio and calls only `octo_capabilities`. No
+arbitrary executable names or comparison file paths are accepted from callers.
+No model, network transport, shell launched by the probe, or UI is needed.
 
-```text
-python3 probe.py --timeout 5 --expect-json capabilities.json -- /path/to/local-octo-mcp
-python3 -m unittest -v
+From the repository root:
+
+```sh
+cargo build --locked -p octo-mcp
+python3 tools/mcp-probe/probe.py
+octo doctor --json | python3 tools/mcp-probe/probe.py --expect-stdin
 ```
 
-`capabilities.json` is optional; use the output from the ABI smoke executable or
-`octo doctor --json` to check parity. Successful output is one JSON object.
-Handshake, schema, parity, timeout and shutdown failures exit nonzero. No
-diagnostics from the child are mirrored into the receipt.
+Build without overriding Cargo's target directory for this command. With
+`--expect-stdin`, pass one JSON object followed by EOF (maximum 64 KiB). On
+success stdout contains one JSON object. Handshake, schema, parity, timeout and
+shutdown failures exit nonzero. Child diagnostics are not copied into stdout.
 
-The tests run synthetic stdio servers; passing them does not prove that Octo's
-real MCP integration is available, nor that native desktop input works.
+The unit tests run synthetic servers via the internal test API; production CLI
+arguments cannot select those executables. Run them with `moon run mcp-probe:test`.

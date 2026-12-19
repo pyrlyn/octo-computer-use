@@ -1,12 +1,13 @@
 import json
-import subprocess
 import sys
-import tempfile
 import time
+import io
 import unittest
-from pathlib import Path
+from contextlib import redirect_stderr, redirect_stdout
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from probe import ProbeError, VERSION, run_probe
+from probe import MAX_EXPECTED_BYTES, ProbeError, VERSION, _read_expected, main, run_probe
 
 
 CAPABILITIES = {"abi_version": 1, "adapters": [], "live_input": False}
@@ -90,17 +91,28 @@ class ProbeTests(unittest.TestCase):
         with self.assertRaisesRegex(ProbeError, "differ"):
             run_probe(self.command("ok"), 2, {**CAPABILITIES, "live_input": True})
 
-    def test_cli_reads_expected_json(self):
-        with tempfile.TemporaryDirectory() as path:
-            expected = Path(path) / "caps.json"
-            expected.write_text(json.dumps(CAPABILITIES), encoding="utf-8")
-            result = subprocess.run(
-                [sys.executable, str(Path(__file__).with_name("probe.py")),
-                 "--expect-json", str(expected), "--", *self.command("ok")],
-                capture_output=True, check=True, timeout=5,
-            )
-        self.assertEqual(json.loads(result.stdout), CAPABILITIES)
-        self.assertFalse(result.stderr)
+    def test_cli_reads_expected_json_from_stdin(self):
+        fake_input = SimpleNamespace(buffer=io.BytesIO(json.dumps(CAPABILITIES).encode()))
+        output = io.StringIO()
+        with patch("probe._workspace_server", return_value=self.command("ok")), patch(
+            "probe.sys.stdin", fake_input
+        ), redirect_stdout(output):
+            self.assertEqual(main(["--expect-stdin"]), 0)
+        self.assertEqual(json.loads(output.getvalue()), CAPABILITIES)
+
+    def test_cli_does_not_accept_paths_or_commands(self):
+        for args in [["--expect-json", "caps.json"], ["--", "custom-server"]]:
+            with self.subTest(args=args), patch("probe.run_probe") as launch, redirect_stderr(
+                io.StringIO()
+            ), self.assertRaises(SystemExit):
+                main(args)
+            launch.assert_not_called()
+
+    def test_expected_input_must_be_bounded_json_object(self):
+        with self.assertRaisesRegex(ProbeError, "input limit"):
+            _read_expected(io.BytesIO(b" " * (MAX_EXPECTED_BYTES + 1)))
+        with self.assertRaisesRegex(ProbeError, "JSON object"):
+            _read_expected(io.BytesIO(b"[]"))
 
 
 if __name__ == "__main__":

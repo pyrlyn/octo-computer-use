@@ -1,4 +1,4 @@
-"""Check a supplied local Octo MCP process without a model or desktop actions."""
+"""Check the workspace Octo MCP binary without a model or desktop actions."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ from pathlib import Path
 VERSION = "2025-11-25"
 TOOL = "octo_capabilities"
 MAX_LINE = 256 * 1024
+MAX_EXPECTED_BYTES = 64 * 1024
 
 
 class ProbeError(Exception):
@@ -171,20 +172,38 @@ def run_probe(command, timeout, expected=None):
     return value
 
 
+def _workspace_server():
+    root = Path(__file__).resolve().parents[2]
+    binary = root / "target" / "debug" / ("octo-mcp.exe" if sys.platform == "win32" else "octo-mcp")
+    try:
+        resolved = binary.resolve(strict=True)
+    except OSError as exc:
+        raise ProbeError("build the workspace server first: cargo build --locked -p octo-mcp") from exc
+    if resolved != binary or not resolved.is_file():
+        raise ProbeError("expected a regular Octo MCP binary at the workspace build location")
+    return [str(resolved)]
+
+
+def _read_expected(stream):
+    raw = stream.read(MAX_EXPECTED_BYTES + 1)
+    if len(raw) > MAX_EXPECTED_BYTES:
+        raise ProbeError("expected capabilities exceeded the input limit")
+    expected = json.loads(raw)
+    if not isinstance(expected, dict):
+        raise ProbeError("expected capabilities must be a JSON object")
+    return expected
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=float, default=5.0)
-    parser.add_argument("--expect-json", type=Path, help="compare with the JSON from the C ABI or CLI")
-    parser.add_argument("command", nargs=argparse.REMAINDER)
+    parser.add_argument("--expect-stdin", action="store_true", help="compare with a capabilities JSON object on stdin")
     opts = parser.parse_args(argv)
     if not 0 < opts.timeout <= 60:
         parser.error("--timeout must be greater than zero and at most 60 seconds")
-    command = opts.command[1:] if opts.command[:1] == ["--"] else opts.command
     try:
-        expected = json.loads(opts.expect_json.read_bytes()) if opts.expect_json else None
-        if opts.expect_json and not isinstance(expected, dict):
-            raise ProbeError("expected capabilities must be a JSON object")
-        result = run_probe(command, opts.timeout, expected)
+        expected = _read_expected(sys.stdin.buffer) if opts.expect_stdin else None
+        result = run_probe(_workspace_server(), opts.timeout, expected)
     except (ProbeError, OSError, ValueError) as exc:
         print(f"probe: {exc}", file=sys.stderr)
         return 1
