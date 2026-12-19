@@ -1,6 +1,6 @@
 # Feature references
 
-Compare user-visible behaviors, not implementation languages. These references inform the design; their source is not vendored and no external provider is required.
+Compare user-visible behaviors, not implementation languages. These references inform the design. The sole code adaptation is credited in the third-party notices; no external provider is required.
 
 | Reference | Adopt as an Octo feature | Do not inherit |
 | --- | --- | --- |
@@ -20,4 +20,8 @@ Octo's focus: one portable contract for three entry points; explicit target scop
 | Browser | [Gemini preview](https://github.com/google-gemini/computer-use-preview): executor loop in an isolated Playwright session. Prefer semantic locators where available. | Use a separate browser adapter, not a special case in desktop coordinates. No Gemini runtime dependency. |
 | Cross-platform QA | [trycua/cua](https://github.com/trycua/cua): reusable guest fixtures and comparable evaluations. | Compare first observation, action-to-confirmed-state, focus side effects, payload bytes and denied/unsupported results. Keep guest provisioning external to the core. |
 
-No Linux, Gemini, Open Computer Use or Cua code is vendored here. Before future imports, review the exact source file and dependency notices at a pinned revision. Do not assume one repository-level license covers Cua Spaces, benchmarks or perception artifacts.
+No Linux, Gemini, Open Computer Use, Cua or Screenpipe code is vendored here. Before future imports, review the exact source file and dependency notices at a pinned revision. Do not assume one repository-level license covers Cua Spaces, benchmarks or perception artifacts.
+
+## Capture and OCR: a separate scope
+
+[Screenpipe](https://github.com/screenpipe/screenpipe) combines event-triggered capture, accessibility data and OCR fallback. For Octo, consider only **on-demand, target-scoped capture** and optional OCR when both the accessibility adapter and authorized screenshot policy permit it. Keep accessibility, OCR and pixel provenance distinct; OCR text alone cannot authorize a click. Continuous recording, microphone/audio ingestion, cross-session history, and durable search are explicitly outside the first release. Consider a separate opt-in module only after a retention and consent design. The upstream [source license](https://github.com/screenpipe/screenpipe/blob/main/LICENSE.md) limits allowed uses; this is a feature reference, not a code source.
