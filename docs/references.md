@@ -8,3 +8,16 @@ Compare user-visible behaviors, not implementation languages. These references i
 | [Open Computer Use](https://github.com/iFurySt/open-computer-use) | Accessibility-first interaction, a reusable MCP entry point, and separated platform adapters. Test whether targeting can avoid disturbing foreground work. | Locked-session control, automatic security grants, client configuration changes without consent, or assuming all platforms can perform the same actions. |
 
 Octo's focus: one portable contract for three entry points; explicit target scope and freshness; reproducible tests for failure cases as well as the happy path.
+
+## Platform map
+
+| Target | Source and behavior to borrow | Scope and validation |
+| --- | --- | --- |
+| Shared API/CLI/MCP | [Vercel agent-desktop](https://github.com/vercel-labs/agent-desktop): snapshot-bound element IDs, an explicit ambiguity error, compact subtree views, and one JSON result per CLI call. Open Computer Use adds an MCP interoperability reference. | Prefer the same behavior through all three transports. A fresh ref is required; no retry of uncertain actions. |
+| macOS | Vercel and Open Computer Use: Accessibility-first controls and minimal focus disturbance. [Cua Driver](https://github.com/trycua/cua): native observation and an isolated guest for verification. | Accessibility and capture are separate capabilities. No locked-session operation. Test focus ownership and target-scoped 1×/2× captures in a guest. |
+| Windows | Vercel's Rust UI Automation adapter and coordinate model. A small pure coordinate calculation is adapted in [octo-windows](../crates/windows/src/lib.rs); see [notices](../THIRD_PARTY_NOTICES.md). | UI Automation patterns first. Test DPI, negative monitor origins, monitor gaps and mixed-monitor focus in a native guest before implementing physical input. |
+| Linux | [agent-sh/computer-use-linux](https://github.com/agent-sh/computer-use-linux) (Rust, MIT): separate AT-SPI, windowing, capture and input readiness; expose concrete blockers; prefer scoped semantic actions and fresh snapshot IDs. | Validate Wayland and X11 separately, with GNOME and KDE as first Wayland test targets. No privileged injection fallback or automatic compositor changes. |
+| Browser | [Gemini preview](https://github.com/google-gemini/computer-use-preview): executor loop in an isolated Playwright session. Prefer semantic locators where available. | Use a separate browser adapter, not a special case in desktop coordinates. No Gemini runtime dependency. |
+| Cross-platform QA | [trycua/cua](https://github.com/trycua/cua): reusable guest fixtures and comparable evaluations. | Compare first observation, action-to-confirmed-state, focus side effects, payload bytes and denied/unsupported results. Keep guest provisioning external to the core. |
+
+No Linux, Gemini, Open Computer Use or Cua code is vendored here. Before future imports, review the exact source file and dependency notices at a pinned revision. Do not assume one repository-level license covers Cua Spaces, benchmarks or perception artifacts.
