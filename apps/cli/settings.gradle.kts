@@ -18,7 +18,7 @@ if (!tesseraCheckout.isNullOrBlank()) {
         throw GradleException("Tessera currently targets macOS and Linux. Build plain Kotlin CLI on Windows.")
     }
     val checkout = file(tesseraCheckout)
-    val pinned = "57f3cab3afa365d77ed40b7336203f17519d483c"
+    val pinned = "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8"
     val state = providers.exec {
         commandLine("git", "-C", checkout.absolutePath, "rev-parse", "HEAD")
     }.standardOutput.asText.get().trim()

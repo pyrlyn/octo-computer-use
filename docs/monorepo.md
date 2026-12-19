@@ -25,7 +25,7 @@ The C ABI is documented in [octo.h](../crates/ffi/include/octo.h). The bootstrap
 
 ### Tessera inspector
 
-On macOS/Linux, set OCTO_TESSERA_DIR to a checkout of Tessera at 57f3cab3afa365d77ed40b7336203f17519d483c and run `moon run cli:build`. This uses a Gradle composite; it does not assume an unpublished Maven artifact exists. The inspector is explicit (`octo inspect`); `octo inspect --snapshot=octo.svg --size=84x24` requests a headless Tessera layout export, not a screenshot of a live desktop.
+On macOS/Linux, set OCTO_TESSERA_DIR to a checkout of Tessera at e1af8e55ecefdc5ae2434e22244107cbb98fd4c8 and run `moon run cli:build`. This uses a Gradle composite; it does not assume an unpublished Maven artifact exists. The inspector is explicit (`octo inspect`); `octo inspect --snapshot=octo.svg --size=84x24` requests a headless Tessera layout export, not a screenshot of a live desktop.
 
 On Windows, begin with the same plain Kotlin CLI and the Rust GNU static library. Kotlin/Native uses mingwX64; Windows runtime proof is not implied by the target declaration. The Tessera module is not linked until Tessera has a native Windows console backend. Keep terminal behavior and Windows automation separate: Tessera owns terminal modes, key input and resizing; the Octo Rust adapter owns UI Automation, target identity, and screen input. Do not add a POSIX compatibility dependency to imply native parity.
 
@@ -34,7 +34,7 @@ On Windows, begin with the same plain Kotlin CLI and the Rust GNU static library
 ![Octo Inspector rendered by Tessera](images/octo-inspect-macos.svg)
 
 This frame is the actual Tessera headless export of Octo's compiled inspector on Apple Silicon,
-with an 84-column by 24-row terminal and pinned Tessera `57f3cab`. It is not an image of a live
+with an 84-column by 24-row terminal and merged Tessera `e1af8e5`. It is not an image of a live
 desktop or a native Windows frame. The displayed values came from the Rust C ABI, which also
 matched structured MCP and Kotlin CLI JSON locally.
 
