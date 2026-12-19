@@ -25,3 +25,13 @@ No Linux, Gemini, Open Computer Use, Cua or Screenpipe code is vendored here. Be
 ## Capture and OCR: a separate scope
 
 [Screenpipe](https://github.com/screenpipe/screenpipe) combines event-triggered capture, accessibility data and OCR fallback. For Octo, consider only **on-demand, target-scoped capture** and optional OCR when both the accessibility adapter and authorized screenshot policy permit it. Keep accessibility, OCR and pixel provenance distinct; OCR text alone cannot authorize a click. Continuous recording, microphone/audio ingestion, cross-session history, and durable search are explicitly outside the first release. Consider a separate opt-in module only after a retention and consent design. The upstream [source license](https://github.com/screenpipe/screenpipe/blob/main/LICENSE.md) limits allowed uses; this is a feature reference, not a code source.
+
+## Additional implementation and evaluation references
+
+| Reference | Use in Octo | Keep outside the core |
+| --- | --- | --- |
+| [Agent-S](https://github.com/simular-ai/Agent-S) | QA: score task success by observable end-state, not intermediate clicks; use fixed test fixtures. | Planner, models, and self-generated interface changes. |
+| [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) | Windows: bound UI Automation connection and transaction waits; test one hung provider alongside a normal target. | No upstream Python runtime or general-purpose shell exposure. |
+| [RobotGo](https://github.com/go-vgo/robotgo) | All native adapters: separately declare tested input/capture features, account for X11 vs. Wayland, and reject unsupported capabilities. | No Go runtime, global hooks or privileged fallback. |
+| [Weylus](https://github.com/H-M-H/Weylus) | Linux/optional remote QA: selected-window capture and coordinate mapping as design references. | No agent-to-desktop remote streaming in M0/M1; no AGPL source imported. |
+| [Fara](https://github.com/microsoft/fara) | Browser/QA: a per-step action/observation trace with a separate end-state verdict for replayable synthetic scenarios. | No model dependency, downloaded real trajectories, or continuous recording. |

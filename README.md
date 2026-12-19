@@ -5,6 +5,7 @@ Local desktop and browser automation for agents, with one behavior contract expo
 **Status: design scaffold.** There is no runnable backend, CLI, or MCP server yet. Examples in the contract are proposals, not installation instructions.
 
 - [Architecture, feature scope and acceptance](docs/architecture.md)
+- [Implementation roadmap and issues](docs/roadmap.md)
 - [Proposed API, CLI and MCP contract](docs/contract.md)
 - [Feature references](docs/references.md)
 - [Agent skill](skills/octo-computer-use/SKILL.md)
