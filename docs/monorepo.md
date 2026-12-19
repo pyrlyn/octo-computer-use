@@ -40,3 +40,11 @@ matched structured MCP and Kotlin CLI JSON locally.
 
 The bootstrap does not claim any live desktop adapters or input. The Windows terminal work is
 tracked in [Tessera #11](https://github.com/pyrlyn/tessera/issues/11).
+
+### Dependency integrity
+
+Both Gradle projects lock dependency resolution, including the buildscript classpath.
+Regenerate locks only on a deliberate dependency update, from the pinned Tessera-enabled
+build with `gradle -p apps/cli --write-locks smokeCli`. Then rerun the plain and
+Tessera builds without `--write-locks`. Treat lockfile differences as reviewed
+dependency changes, not a workaround for a failed build.
