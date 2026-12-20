@@ -99,3 +99,7 @@ Read accessibility first. Require separate approval and OS permission before acq
 ### Windows UI Automation
 
 Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An uncertain toggle blocks further input for that session. Read state again. No native Windows guest result. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
+
+### Linux portal and AT-SPI prototype
+
+Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends. No native session tested. Readiness requires host evidence. Portal start, capture and compositor-specific capability discovery remain pending.

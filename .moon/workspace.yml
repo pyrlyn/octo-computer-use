@@ -10,3 +10,4 @@ projects:
   adapter-macos: crates/macos
   adapter-capture: crates/capture
   adapter-uia: crates/uia
+  adapter-linux: crates/linux
