@@ -3,7 +3,7 @@
 This is the delivery queue, not a list of implemented features. Details and acceptance belong to the individual issues. See [references](references.md) for what is and is not imported.
 
 - [x] [#2 [Core] Session model, action receipts and policy fixtures](https://github.com/pyrlyn/octo-computer-use/issues/2) — A deterministic fake adapter proves wrong target, focus loss, stale refs, denies, and unknown/not-applied outcomes independently.
-- [ ] [#3 [API, CLI, MCP] Expose one contract through three transports](https://github.com/pyrlyn/octo-computer-use/issues/3) — Fixture results and typed errors match over all three entry points. One CLI JSON result, clean MCP stdout, no network listener by default.
+- [x] [#3 [API, CLI, MCP] Expose one contract through three transports](https://github.com/pyrlyn/octo-computer-use/issues/3) — Fixture results and typed errors match over all three entry points. One CLI JSON result, clean MCP stdout, no network listener by default.
 - [ ] [#4 [macOS] Accessibility-first adapter in a synthetic guest](https://github.com/pyrlyn/octo-computer-use/issues/4) — On an unlocked authorized Apple Silicon guest, toggle a synthetic app control and verify the new state. Test lost focus, permission denial, and 1×/2× screenshots separately.
 - [ ] [#5 [Windows] UI Automation, deadlines and native window proof](https://github.com/pyrlyn/octo-computer-use/issues/5) — Verify the same UI outcome in Windows; a hung provider does not stop an independent target. Cover mixed DPI, negative origins, monitor gaps and blocked input.
 - [ ] [#6 [Linux] AT-SPI, per-session capabilities and Wayland/X11](https://github.com/pyrlyn/octo-computer-use/issues/6) — Separate native results for GNOME Wayland, KDE Wayland and X11; unsupported operations return explicit errors. Test fresh snapshot IDs, off-target rejection and text readback.
@@ -19,6 +19,12 @@ Start with the fake core and the three transport contracts. In parallel, scope p
 fresh synthetic sessions per transport with a separate lab state check.
 Use [fixture QA](../tools/fixture-qa/README.md) for the measurements. These
 numbers cover the local synthetic workload only.
+
+[PR #21](https://github.com/pyrlyn/octo-computer-use/pull/21) verified all 87 scenarios on macOS 26.5.2 arm64 with no skips,
+checked C ABI and Kotlin capability output against MCP, and found only
+stdio transport with no Internet sockets at the sample points. The real
+foreground action and fresh AX observation are separate evidence from
+[PR #20](https://github.com/pyrlyn/octo-computer-use/pull/20).
 
 ### macOS guest prototype ([PR #13](https://github.com/pyrlyn/octo-computer-use/pull/13), #4)
 

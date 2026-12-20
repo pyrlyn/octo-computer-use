@@ -132,5 +132,16 @@ class WorkloadTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.wait_for(run.run_case("api", "approved"), 3)
 
 
+class DescriptorTests(unittest.TestCase):
+    def test_only_live_stdio_without_internet_sockets(self):
+        from defaults import verify_descriptors
+        pipes = "p42\nfcwd\ntDIR\nf0\ntPIPE\nf1\ntPIPE\n"
+        verify_descriptors(42, pipes)
+        for bad in ("", "p42\n", pipes.replace("p42", "p7"), pipes.replace("f1", "f5"),
+                    pipes + "f3\ntIPv4\n", pipes + "f5\ntIPv6\n", pipes + "p17\n", pipes + "f8\n"):
+            with self.assertRaises(ValueError):
+                verify_descriptors(42, bad)
+
+
 if __name__ == "__main__":
     unittest.main()
