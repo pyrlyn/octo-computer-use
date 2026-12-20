@@ -9,3 +9,4 @@ projects:
   fixture-qa: tools/fixture-qa
   adapter-macos: crates/macos
   adapter-capture: crates/capture
+  adapter-uia: crates/uia

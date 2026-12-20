@@ -31,3 +31,9 @@ Run `moon run adapter-macos:test core:test` for deadline, state and 1×/2× mapp
 Read accessibility first. Require separate approval and OS permission before acquiring one window frame and recheck access before returning it. Keep pixels, local OCR and accessibility evidence distinct.
 
 `moon run adapter-capture:test` covers synthetic 1×/2× digits, uncertain pixels and revocation. OCR supports a fixed 3×5 counter font only. No OS capture provider, recording, persistence or input authorization.
+
+### Windows UI Automation ([PR #15](https://github.com/pyrlyn/octo-computer-use/pull/15), #5)
+
+Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An uncertain toggle blocks further input for that session. Read state again.
+
+`moon run adapter-uia:test adapter-windows:test` covers stalled workers, blocked controls, DPI, gaps and negative origins. No native Windows guest result. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
