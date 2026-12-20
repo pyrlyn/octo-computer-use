@@ -87,6 +87,18 @@ impl Fixture {
     }
 
     pub fn session(&self, input: Decision) -> (Engine<Worker>, String) {
+        self.bind(self.pid, input)
+    }
+
+    pub fn reject_wrong_owner(&self) {
+        let (mut engine, session_id) = self.bind(std::process::id(), Decision::Allow);
+        assert_eq!(
+            engine.execute(Request::Observe { session_id }).status,
+            Status::TargetChanged
+        );
+    }
+
+    fn bind(&self, pid: u32, input: Decision) -> (Engine<Worker>, String) {
         let child = self.child.clone();
         let policy = Policy {
             enabled: true,
@@ -95,7 +107,7 @@ impl Fixture {
             ttl: Duration::from_secs(30),
             ..Policy::default()
         };
-        let (mut engine, target) = native::session(self.hwnd, self.pid, policy, move || {
+        let (mut engine, target) = native::session(self.hwnd, pid, policy, move || {
             unlocked() && matches!(child.lock().unwrap().try_wait(), Ok(None))
         })
         .unwrap();

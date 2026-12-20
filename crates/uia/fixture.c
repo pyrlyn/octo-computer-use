@@ -31,9 +31,27 @@ static DWORD WINAPI commands(void *arg) {
     while ((command = getchar()) != EOF) {
         if (command == '?') PostMessageW(window, WM_APP, 0, 0);
         if (command == '!') PostMessageW(window, WM_APP + 1, 0, 0);
+        if (command == '1') PostMessageW(window, WM_APP + 2, 96, 0);
+        if (command == '2') PostMessageW(window, WM_APP + 2, 144, 0);
     }
     PostMessageW(window, WM_CLOSE, 0, 0);
     return 0;
+}
+
+// Render two explicit DPI profiles on the same VM without changing the desktop.
+static void resize_fixture(HWND window, UINT dpi) {
+    RECT rect = {0, 0, MulDiv(350, dpi, 96), MulDiv(180, dpi, 96)};
+    UINT flags = SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE;
+    if (!AdjustWindowRectExForDpi(&rect, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi) ||
+        !SetWindowPos(window, NULL, 0, 0, rect.right - rect.left, rect.bottom - rect.top, flags) ||
+        !SetWindowPos(GetDlgItem(window, 101), NULL, 0, 0, MulDiv(200, dpi, 96),
+                      MulDiv(40, dpi, 96), flags) ||
+        !GetWindowRect(window, &rect)) {
+        puts("resize failed");
+    } else {
+        printf("%ld %ld\n", rect.right - rect.left, rect.bottom - rect.top);
+    }
+    fflush(stdout);
 }
 
 static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
@@ -54,6 +72,9 @@ static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
         Sleep(8000);
         puts("resumed");
         fflush(stdout);
+        break;
+    case WM_APP + 2:
+        resize_fixture(window, (UINT)w);
         break;
     case WM_COMMAND:
         if (LOWORD(w) == 101 && HIWORD(w) == BN_CLICKED) {

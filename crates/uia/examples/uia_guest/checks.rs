@@ -78,7 +78,58 @@ fn stalled() {
     println!("stalled window timed out, second window readable, denied input attempts=0");
 }
 
+fn size(line: &str) -> (i32, i32) {
+    let (w, h) = line.split_once(' ').unwrap();
+    (w.parse().unwrap(), h.parse().unwrap())
+}
+
+fn geometry() {
+    use octo_windows::{PixelPoint, PixelRect, normalize_point};
+    let mut app = Fixture::start("normal");
+    app.reject_wrong_owner();
+    let (mut engine, id) = app.session(Decision::Allow);
+    let (width, height) = size(&app.query(b'1'));
+    let before = observe(&mut engine, &id);
+    let (wide, tall) = size(&app.query(b'2'));
+    assert!(wide > width && tall > height);
+    let stale = engine.execute(action(&id, &before, "resized"));
+    assert_eq!(stale.status, Status::StaleSnapshot);
+    assert_eq!(stale.outcome, Some(Outcome::NotApplied));
+    assert!(!observe(&mut engine, &id).checked);
+    assert_eq!(app.query(b'?'), "0 0");
+
+    // Synthetic output layout using the measured Win32 frames. Never dispatch coordinates.
+    let primary = PixelRect {
+        left: 0,
+        top: 0,
+        width,
+        height,
+    };
+    let left = PixelRect {
+        left: -wide,
+        top: 40,
+        width: wide,
+        height: tall,
+    };
+    let desktop = PixelRect {
+        left: -wide,
+        top: 0,
+        width: wide + width,
+        height: 40 + tall,
+    };
+    let map = |x, y| normalize_point(PixelPoint { x, y }, primary, desktop, &[primary, left]);
+    assert!(!map(0, 0).unwrap().virtual_desktop);
+    let edge = map(-wide, 40).unwrap();
+    assert!(edge.virtual_desktop && edge.x == 0 && edge.y > 0);
+    assert_eq!(map(-1, 39), None);
+    assert_eq!(map(0, height), None);
+    println!(
+        "wrong PID and stale geometry rejected, 96/144 DPI frames {width}x{height} and {wide}x{tall}, synthetic negative origin and gaps passed"
+    );
+}
+
 pub fn run() {
+    geometry();
     toggle("normal", Status::Ok, Outcome::Applied);
     toggle("disabled", Status::PermissionRequired, Outcome::NotApplied);
     toggle("late", Status::TimedOut, Outcome::Unknown);
