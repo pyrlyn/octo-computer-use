@@ -1,7 +1,32 @@
 import AppKit
 
+// Draw a small bitmap without an AX text value. The two windows
+// deliberately differ, so a frame from Other cannot satisfy the oracle.
+final class Counter: NSView {
+    override var isFlipped: Bool { true }
+    override func draw(_ rect: NSRect) {
+        NSColor.white.setFill()
+        bounds.fill()
+        guard window?.title == "Octo Fixture Settings" else { return }
+        NSColor.black.setFill()
+        let rows = ["#.#.###.", "#.#...#.", "###.###.", "..#.#...", "..#.###."]
+        for (y, row) in rows.enumerated() {
+            for (x, cell) in row.enumerated() where cell == "#" {
+                NSRect(x: x, y: y, width: 1, height: 1).fill()
+            }
+        }
+    }
+}
+
 // Private pipes to the guest runner. No command can click a control.
-final class Lab: NSObject, NSApplicationDelegate {
+final class Lab: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private var generation = 1
+
+    func windowDidMove(_ notification: Notification) { generation += 1 }
+    func windowDidResize(_ notification: Notification) { generation += 1 }
+    func windowDidResignKey(_ notification: Notification) { generation += 1 }
+    func windowWillClose(_ notification: Notification) { generation += 1 }
+
     private var counts = [0, 0]
     private var windows: [NSWindow] = []
     private var toggles: [NSButton] = []
@@ -12,6 +37,7 @@ final class Lab: NSObject, NSApplicationDelegate {
                               styleMask: [.titled, .closable, .resizable],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        if name == "Settings" { window.delegate = self }
         window.title = "Octo Fixture " + name
         window.setAccessibilityIdentifier("octo." + name)
         let toggle = NSButton(checkboxWithTitle: "Notifications", target: self,
@@ -19,6 +45,9 @@ final class Lab: NSObject, NSApplicationDelegate {
         toggle.setAccessibilityIdentifier("notifications")
         toggle.frame = NSRect(x: 50, y: 50, width: 200, height: 32)
         window.contentView?.addSubview(toggle)
+        let counter = Counter(frame: NSRect(x: 120, y: 24, width: 8, height: 5))
+        counter.setAccessibilityElement(false)
+        window.contentView?.addSubview(counter)
         windows.append(window)
         toggles.append(toggle)
         window.makeKeyAndOrderFront(nil)
@@ -59,9 +88,21 @@ final class Lab: NSObject, NSApplicationDelegate {
             print("stalling")
             fflush(stdout)
             Thread.sleep(forTimeInterval: 3)
+        case let hit where hit.hasPrefix("hit "):
+            let fields = hit.split(separator: " ")
+            guard fields.count == 3, let x = Int(fields[1]), let y = Int(fields[2]) else { return }
+            let point = NSPoint(x: CGFloat(x), y: windows[1].frame.height - CGFloat(y))
+            let control = windows[1].contentView?.hitTest(point)
+            print(control === toggles[1] ? "notifications" : "miss")
+            fflush(stdout)
         case "report":
+            let settings = windows[1]
+            let frame = settings.frame
             print(counts[1], counts[0], toggles[1].state.rawValue, toggles[0].state.rawValue,
-                  NSApp.isActive && windows[1].isKeyWindow ? 1 : 0)
+                  NSApp.isActive && settings.isKeyWindow ? 1 : 0,
+                  settings.windowNumber, windows[0].windowNumber,
+                  Int(frame.width), Int(frame.height), Int(settings.backingScaleFactor),
+                  generation)
             fflush(stdout)
         default:
             NSApp.terminate(nil)

@@ -79,6 +79,41 @@ impl Observation<'_> {
     }
 }
 
+impl Pixels {
+    /// Recognize only the specified counter inside an already authorized
+    /// window. The origin is in window points measured from the top left.
+    pub fn counter(&self, origin: [u32; 2], count: u8) -> Option<Evidence> {
+        let s = &self.scope;
+        let scale = u32::from(s.scale);
+        if !matches!(scale, 1 | 2)
+            || !(1..=16).contains(&count)
+            || u64::from(s.width) * u64::from(s.height) != self.grayscale.len() as u64
+        {
+            return None;
+        }
+        let [width, height] = [4 * u32::from(count) * scale, 5 * scale];
+        let x = origin[0].checked_mul(scale)?;
+        let y = origin[1].checked_mul(scale)?;
+        if x.checked_add(width)? > s.width || y.checked_add(height)? > s.height {
+            return None;
+        }
+        let mut grayscale = Vec::with_capacity((width * height) as usize);
+        for row in y..y + height {
+            let start = row as usize * s.width as usize + x as usize;
+            grayscale.extend_from_slice(&self.grayscale[start..start + width as usize]);
+        }
+        digits(&Pixels {
+            scope: Scope {
+                width,
+                height,
+                ..s.clone()
+            },
+            grayscale,
+        })
+        .map(Evidence::LocalOcr)
+    }
+}
+
 // Exact 3x5 digit cells for the synthetic counter only. Reject uncertain
 // pixels, partial cells, non-blank gutters and non-matching shapes.
 fn digits(p: &Pixels) -> Option<String> {

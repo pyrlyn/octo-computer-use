@@ -12,6 +12,17 @@ use std::time::{Duration, Instant};
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGMainDisplayID() -> u32;
+}
+
+/// Call before requesting even the window metadata from ScreenCaptureKit.
+pub fn preflight() -> Result<(), Status> {
+    // SAFETY: argument-free OS preflight, never requests a permission prompt.
+    if unsafe { CGPreflightScreenCaptureAccess() } {
+        Ok(())
+    } else {
+        Err(Status::PermissionRequired)
+    }
 }
 
 /// The guest host binds the window ID independently when launching the
@@ -92,14 +103,15 @@ impl Window for Source<'_> {
         (self.selection.read_ax)()
     }
     fn capture_authorized(&self, _: &Scope) -> Result<(), Status> {
-        // SAFETY: argument-free OS preflight, never requests a permission prompt.
-        if unsafe { CGPreflightScreenCaptureAccess() } {
-            Ok(())
-        } else {
-            Err(Status::PermissionRequired)
-        }
+        preflight()
     }
     fn frame(&self, s: &Scope) -> Result<Pixels, Status> {
+        // Initialize CoreGraphics for a command-line embedding without
+        // NSApplication before ScreenCaptureKit touches the window server.
+        // SAFETY: this queries a display ID only, without acquiring pixels.
+        if unsafe { CGMainDisplayID() } == 0 {
+            return Err(Status::Unsupported);
+        }
         let filter = SCContentFilter::create()
             .with_window(self.selection.window)
             .build()

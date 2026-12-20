@@ -41,14 +41,25 @@ fn console() -> bool {
         && !session.contains_key(&CFString::new("CGSSessionScreenIsLocked"))
 }
 
-fn policy() -> Policy {
+fn policy(input: Decision) -> Policy {
     Policy {
         enabled: true,
         observe: Decision::Allow,
-        input: Decision::Allow,
+        input,
         ttl: Duration::from_secs(30),
         ..Default::default()
     }
+}
+
+#[derive(PartialEq, Eq)]
+struct Report {
+    actions_and_values: [u32; 4],
+    focused: bool,
+    settings: u32,
+    other: u32,
+    points: [u32; 2],
+    scale: u8,
+    generation: u64,
 }
 
 struct Fixture {
@@ -100,7 +111,7 @@ impl Fixture {
             authorized: Rc::new(Cell::new(true)),
         };
         let until = Instant::now() + Duration::from_secs(5);
-        while fixture.report()[4] != 1 {
+        while !fixture.report().focused {
             assert!(Instant::now() < until, "Settings not foreground");
             thread::sleep(Duration::from_millis(50));
         }
@@ -116,21 +127,44 @@ impl Fixture {
             .recv_timeout(Duration::from_secs(5))
             .expect("fixture deadline")
     }
-    fn report(&self) -> Vec<u32> {
+    fn report(&self) -> Report {
         self.send("report");
-        self.line()
+        let fields: Vec<u32> = self
+            .line()
             .split_whitespace()
             .map(|s| s.parse().unwrap())
-            .collect()
+            .collect();
+        let [
+            a,
+            b,
+            c,
+            d,
+            key,
+            settings,
+            other,
+            width,
+            height,
+            scale,
+            generation,
+        ]: [u32; 11] = fields.try_into().expect("fixture report");
+        Report {
+            actions_and_values: [a, b, c, d],
+            focused: key == 1,
+            settings,
+            other,
+            points: [width, height],
+            scale: scale.try_into().unwrap(),
+            generation: generation.into(),
+        }
     }
     fn verify(&self, count: u32) {
-        assert_eq!(&self.report()[..4], &[count, 0, count, 0]);
+        assert_eq!(self.report().actions_and_values, [count, 0, count, 0]);
     }
-    fn session(&self) -> Result<(Engine<Guest>, Target), Status> {
+    fn session(&self, input: Decision) -> Result<(Engine<Guest>, Target), Status> {
         let child = self.child.clone();
         let pid = child.borrow().id() as i32;
         let authorized = self.authorized.clone();
-        Guest::session(pid, policy(), move || {
+        Guest::session(pid, policy(input), move || {
             authorized.get() && console() && matches!(child.borrow_mut().try_wait(), Ok(None))
         })
     }
@@ -142,8 +176,8 @@ struct Run {
 }
 
 impl Run {
-    fn open(fixture: &Fixture) -> Self {
-        let (mut engine, target) = fixture.session().unwrap();
+    fn open(fixture: &Fixture, input: Decision) -> Self {
+        let (mut engine, target) = fixture.session(input).unwrap();
         let other = Target {
             window: "octo.Other".into(),
             ..target.clone()
@@ -181,14 +215,17 @@ impl Run {
 
 pub fn denial() {
     let fixture = Fixture::start();
-    assert!(matches!(fixture.session(), Err(Status::PermissionRequired)));
+    assert!(matches!(
+        fixture.session(Decision::Deny),
+        Err(Status::PermissionRequired)
+    ));
     fixture.verify(0);
     println!("PASS OS AX permission required, zero dispatch");
 }
 
 fn refusal(command: &str, expected: Status) {
     let fixture = Fixture::start();
-    let mut run = Run::open(&fixture);
+    let mut run = Run::open(&fixture, Decision::Allow);
     let action = run.action(command);
     match command {
         "revoke" => run.engine.revoke(),
@@ -230,7 +267,7 @@ pub fn acceptance() {
         refusal(command, expected);
     }
     let fixture = Fixture::start();
-    let mut run = Run::open(&fixture);
+    let mut run = Run::open(&fixture, Decision::Allow);
     let action = run.action("once");
     let receipt = run.engine.execute(action.clone());
     assert_eq!(receipt.status, Status::Ok);
@@ -250,3 +287,6 @@ pub fn acceptance() {
     );
     println!("PASS Settings off -> on, fresh AX true, Settings actions 1, Other actions 0");
 }
+
+#[cfg(feature = "guest-capture")]
+pub mod screen;

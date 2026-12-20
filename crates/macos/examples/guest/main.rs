@@ -7,6 +7,10 @@ fn main() {
     match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [mode] if mode == "--foreground-ax" => lab::acceptance(),
         [mode] if mode == "--expect-no-ax" => lab::denial(),
+        #[cfg(feature = "guest-capture")]
+        [mode] if mode == "--foreground-capture" => lab::screen::acceptance(),
+        #[cfg(feature = "guest-capture")]
+        [mode] if mode == "--expect-no-capture" => lab::screen::denial(),
         _ => panic!("explicit guest test mode required"),
     }
 }
