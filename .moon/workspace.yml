@@ -8,3 +8,4 @@ projects:
   mcp-probe: tools/mcp-probe
   fixture-qa: tools/fixture-qa
   adapter-macos: crates/macos
+  adapter-capture: crates/capture

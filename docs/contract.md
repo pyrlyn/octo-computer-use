@@ -91,3 +91,7 @@ and the newline, within that size. No file input, daemon or network listener.
 ### macOS guest prototype
 
 Pin the synthetic child, window and checkbox. A notification only triggers another read. No automatic focus change. Guest AX dispatch, live captures and focus preservation remain unverified. No background mode.
+
+### Scoped observation
+
+Read accessibility first. Require separate approval and OS permission before acquiring one window frame and recheck access before returning it. Keep pixels, local OCR and accessibility evidence distinct. OCR supports a fixed 3×5 counter font only. No OS capture provider, recording, persistence or input authorization.
