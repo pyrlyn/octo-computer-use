@@ -63,13 +63,18 @@ grant, drive the watcher independently and bind fresh uncached AT-SPI proxies.
 Subscription failure, watcher loss or closure terminates the grant. Require a
 new user-authorized session after revocation. The host owns portal creation,
 start response validation and invalidation on child or bus replacement.
-No request to a real portal is part of the test suite.
+Ordinary unit tests never contact the desktop. The [guest checks](../crates/linux/README.md)
+use real portal backends. Live mode accepts only a single nonpersistent window.
+The GStreamer consumer uses the file descriptor from OpenPipeWireRemote and
+the node from Start. Only aggregate verification counts leave the consumer.
+The GTK and GStreamer test programs are original. The guest uses distribution
+packages for the renderers, portals and media stack.
 
 | Environment | Native evidence | Fallback |
 | --- | --- | --- |
-| GNOME Wayland | Pending guest grant, text, close and revocation | None |
-| KDE Wayland | Pending independent portal and AT-SPI tests | None |
-| X11 | Pending native target and input verification | None |
+| GNOME Wayland | AT-SPI, portal timeout, manual window stream and client shutdown | None |
+| KDE Wayland | AT-SPI, portal timeout and local revocation | None |
+| X11 | AT-SPI, unsupported input, no ScreenCast in this profile | None |
 
 For [#7](https://github.com/pyrlyn/octo-computer-use/issues/7) the Gemini
 preview informed the semantic observe/action/readback loop. The Rust adapter

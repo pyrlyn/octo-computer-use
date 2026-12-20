@@ -48,7 +48,9 @@ Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An 
 
 Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends.
 
-`moon run adapter-linux:test` covers GNOME/KDE/X11 classification, exact text, off-target refusal and reauthorization. [PR #23](https://github.com/pyrlyn/octo-computer-use/pull/23) verified [native guest profiles](../crates/linux/README.md) in nested GNOME Wayland, virtual KDE Wayland and Openbox X11. Fresh AT-SPI text and off-target refusal passed separately. Both Wayland profiles exercised ashpd session creation, close and renewal. No live stream, consent prompt or privileged input.
+`moon run adapter-linux:test` covers GNOME/KDE/X11 classification, exact text, off-target refusal and reauthorization. [PR #23](https://github.com/pyrlyn/octo-computer-use/pull/23) verified [native guest profiles](../crates/linux/README.md) in nested GNOME Wayland, virtual KDE Wayland and Openbox X11. Fresh AT-SPI text and off-target refusal passed separately. Both Wayland profiles exercised ashpd session creation, close and renewal. The default checks stop before Start.
+
+[PR #29](https://github.com/pyrlyn/octo-computer-use/pull/29) adds an explicit guest-only check for [#27](https://github.com/pyrlyn/octo-computer-use/issues/27). Request one synthetic Wayland window with manual consent, verify changing frames through the portal socket and require shutdown after local revocation. Both Wayland profiles rejected unattended Start on timeout. See the [live results](../crates/linux/README.md#live-window-check) for each desktop. No physical input or persistent grants.
 
 ### Isolated browser fixture ([PR #17](https://github.com/pyrlyn/octo-computer-use/pull/17), #7)
 

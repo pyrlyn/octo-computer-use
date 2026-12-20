@@ -63,6 +63,56 @@ The test checks refusal of observation, input and capture, then creates a
 new approved fixture grant and requires a new snapshot. On X11 the local
 grant has no portal dependency.
 
-Denial and reauthorization exercise Octo policy. No consent dialog is
-automated. The test never requests Start, acquires a PipeWire stream,
-sends desktop input or claims a user approved screen sharing.
+## Live window check
+
+[Issue #27](https://github.com/pyrlyn/octo-computer-use/issues/27) tracks
+this separate, interactive check. The default profiles above only discover
+capabilities and check the session lifetime. Live mode requires a dedicated
+test VM with an active, unlocked logind session. Install the additional
+guest packages used on Ubuntu 24.04.5.
+
+```text
+gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 python3-gst-1.0
+gstreamer1.0-plugins-base gstreamer1.0-pipewire mesa-vulkan-drivers
+```
+
+Run each command separately. Leave the chooser untouched for the first two
+checks. Each requires a three-second Start timeout and a successful Close
+without granting access or opening the PipeWire remote.
+
+```sh
+bash crates/linux/guest.sh --approved-guest gnome --stream-timeout
+bash crates/linux/guest.sh --approved-guest kde --stream-timeout
+bash crates/linux/guest.sh --approved-guest gnome --stream
+bash crates/linux/guest.sh --approved-guest kde --stream
+```
+
+For each `--stream` run, use the guest console to view the private Xvfb
+display printed by the launcher. In this headless VM we used x11vnc and a
+temporary, authenticated viewer over a loopback-only SSH tunnel without
+clipboard sharing. Keep the viewer separate from the client. Only the human
+operator may select **Octo Live Test**, clear any restore option and choose
+**Share**. Cancel if another source is present. The request expires after
+nine minutes. The launcher never sends desktop input or changes permissions.
+
+Mutter and KWin run nested on the outer display. The test window and portal
+use Wayland. The KWin 5.27 X11 backend fell back to QPainter without EGL
+pixmap binding and its preview crashed. For this profile only, KWin uses
+Mesa Zink with software Vulkan (lavapipe). The Vulkan device selector must
+stay off for KWin to avoid connecting to its own Wayland socket during startup.
+No render group or physical GPU is required.
+
+The probe requests one nonpersistent window. It rejects ambiguous or
+untyped results, restore tokens and invalid node IDs. It passes the portal
+socket and selected node to GStreamer with the default remote disabled.
+GTK now requires an 800×600 allocation and checks it before the request.
+The first GNOME run showed that a default size hint could disagree with
+the delivered video. Two separate interior samples must agree across
+three red/blue transitions. The consumer discards frames in memory.
+It waits for end of stream or a source resource error after local
+revocation and portal Close. Missing evidence fails the run.
+
+This fixture relies on a human selecting the sole synthetic window.
+The portal source type alone cannot identify an arbitrary application's
+window. The test covers client-initiated shutdown. It does not exercise
+external revocation during streaming, physical input or a CLI/MCP capture API.
