@@ -148,14 +148,25 @@ The portal source type alone cannot identify an arbitrary application's
 window. The test covers client-initiated shutdown. It does not exercise
 external revocation during streaming, physical input or a CLI/MCP capture API.
 
-### Native evidence for [PR #29](https://github.com/pyrlyn/octo-computer-use/pull/29)
+### Native stream results for [#27](https://github.com/pyrlyn/octo-computer-use/issues/27)
 
 | Guest (PipeWire 1.0.5) | Without a selection | Manually selected stream |
 | --- | --- | --- |
-| GNOME Shell 46, portal-gnome 46.2 | Start timed out and closed | 4 matching frames, 3 transitions, capture revoked and stream ended |
-| KWin 5.27.11, portal-kde 5.27.11 | Start timed out and closed | Pending a successful Start and verified frames in [#27](https://github.com/pyrlyn/octo-computer-use/issues/27) |
+| GNOME Shell 46, portal-gnome 46.2 ([2f4c526](https://github.com/pyrlyn/octo-computer-use/commit/2f4c52695acca5ede7bf2b54cd99c6b6c5b8731e)) | Start timed out and closed | 4 matching frames, 3 transitions, capture revoked and stream ended |
+| KWin 5.27.11, portal-kde 5.27.11 ([fd2da3d](https://github.com/pyrlyn/octo-computer-use/commit/fd2da3d4977fb563d8c7612a9a943d267f6a1a11)) | Start timed out and closed | 4 matching frames, 3 transitions, capture revoked and stream ended |
 
-The GNOME live result was recorded before the additional logind checks.
+On Ubuntu 24.04.5 arm64 with xdg-desktop-portal 1.18.4, the KDE run
+used the display fix from [PR #30](https://github.com/pyrlyn/octo-computer-use/pull/30).
+After the operator selected **Octo Live Test** and clicked **Share**, the
+client received the Start response and opened the portal remote for one
+ephemeral window. The consumer verified the changing 800×600 frames.
+Local Close blocked further capture immediately and the consumer exited
+successfully after stream termination. The chooser also logged a warning
+at `ScreenChooserDialog.qml:141` in this successful run. That warning
+alone cannot diagnose a failed Start.
+
+The GNOME live result in [PR #29](https://github.com/pyrlyn/octo-computer-use/pull/29)
+was recorded before the additional logind checks.
 Both portals were retested for timeout with those checks enabled. Separate
 private PipeWire tests rejected a mismatched size and a frozen image.
 They provide consumer regression coverage only.
