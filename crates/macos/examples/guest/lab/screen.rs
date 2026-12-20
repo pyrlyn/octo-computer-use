@@ -54,10 +54,12 @@ struct Check<'a> {
 }
 
 impl<'a> Check<'a> {
-    fn new(fixture: &'a Fixture, scale: u8) -> Self {
+    fn new(fixture: &'a Fixture) -> Self {
         let mut run = Run::open(fixture);
         assert!(!run.read().checked);
         let initial = fixture.report();
+        let scale = u8::try_from(initial[9]).unwrap();
+        assert!(matches!(scale, 1 | 2));
         let pid = fixture.child.borrow().id() as i32;
         let scope = Scope {
             target: Target {
@@ -152,7 +154,7 @@ impl<'a> Check<'a> {
         };
         let point = frame.locate(frame, [30, (height - 66) / 2]).unwrap();
         assert_eq!(point, [60, height - 66]);
-        self.fixture.send("hit");
+        self.fixture.send(&format!("hit {} {}", point[0], point[1]));
         assert_eq!(self.fixture.line(), "notifications");
         self.fixture.verify(0);
         println!("PASS {scale}x OCR 42, resized preview hit notifications, zero dispatch");
@@ -161,7 +163,7 @@ impl<'a> Check<'a> {
 
 pub fn acceptance() {
     let fixture = Fixture::start();
-    let first = Check::new(&fixture, 1);
+    let first = Check::new(&fixture);
     first.verify();
     fixture.send("resize");
     fixture.verify(0);
@@ -170,7 +172,8 @@ pub fn acceptance() {
         Err(Status::StaleSnapshot)
     ));
     first.run.borrow_mut().engine.revoke();
-    let second = Check::new(&fixture, 2);
+    let second = Check::new(&fixture);
+    assert_eq!(first.scope.scale, second.scope.scale);
     second.verify();
     fixture.authorized.set(false);
     assert!(matches!(

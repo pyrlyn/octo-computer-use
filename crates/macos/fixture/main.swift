@@ -80,8 +80,10 @@ final class Lab: NSObject, NSApplicationDelegate {
             print("stalling")
             fflush(stdout)
             Thread.sleep(forTimeInterval: 3)
-        case "hit":
-            let point = NSPoint(x: 60, y: 66)
+        case let hit where hit.hasPrefix("hit "):
+            let fields = hit.split(separator: " ")
+            guard fields.count == 3, let x = Int(fields[1]), let y = Int(fields[2]) else { return }
+            let point = NSPoint(x: CGFloat(x), y: windows[1].frame.height - CGFloat(y))
             let control = windows[1].contentView?.hitTest(point)
             print(control === toggles[1] ? "notifications" : "miss")
             fflush(stdout)
