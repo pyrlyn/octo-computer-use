@@ -17,6 +17,43 @@ Any failed or skipped check makes the command exit nonzero. A missing binary
 skips that transport. A protocol failure stops that transport and leaves the
 remaining cases skipped.
 
+## Default processes on macOS
+
+Run `moon run mcp-probe:smoke fixture-qa:defaults-macos`. After the ordinary
+fixture checks, the CLI gets no scenario, MCP gets no options, and the Rust
+lab gets its required disabled scenario. Require disabled session replies
+or a capabilities-only tool list and check EOF for stray output.
+After each round trip the test asks `/usr/sbin/lsof` only for that child's
+descriptor numbers and types. It requires stdin and stdout pipes and no
+IPv4 or IPv6 sockets at that instant. A single sample cannot rule out
+transient sockets. An unavailable or incomplete sample fails the check.
+
+To repeat the transport checks in a clean, matching arm64 macOS guest,
+build with the command above. Transfer only these files from the workspace,
+preserving relative paths, to a private directory. No shared host folder or
+desktop permissions are needed.
+
+```sh
+COPYFILE_DISABLE=1 tar -czf target/debug/transport.tar.gz \
+  target/debug/examples/lab target/debug/octo-mcp target/debug/abi-smoke \
+  apps/cli/build/bin/host/debugExecutable/octo.kexe tools/mcp-probe/probe.py \
+  tools/fixture-qa/defaults.py tools/fixture-qa/review.py tools/fixture-qa/run.py
+```
+
+Inside the guest with Python 3.10+ and the trusted build archive, run
+
+```sh
+set -eo pipefail
+tar -xzf transport.tar.gz
+python3 tools/fixture-qa/run.py
+python3 tools/fixture-qa/defaults.py
+target/debug/abi-smoke | python3 tools/mcp-probe/probe.py --expect-stdin
+apps/cli/build/bin/host/debugExecutable/octo.kexe doctor --json | python3 tools/mcp-probe/probe.py --expect-stdin
+```
+
+[Foreground AX acceptance](../../crates/macos/README.md) is a separate
+guest-only test with an explicit grant. No transport option selects it.
+
 ## Reading the report
 
 Each transport gets the same 29 synthetic cases. Twenty approved toggles provide

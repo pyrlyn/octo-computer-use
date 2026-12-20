@@ -88,6 +88,11 @@ It reads the fixture's actual boolean and input counter separately from receipts
 Limit requests to 65536 bytes and keep MCP frames, including JSON-RPC overhead
 and the newline, within that size. No file input, daemon or network listener.
 
+[PR #21](https://github.com/pyrlyn/octo-computer-use/pull/21) adds a macOS acceptance check for the default processes. Require
+disabled CLI sessions and capabilities-only MCP discovery. Inspect the
+test children's descriptors after a request. See the [guest procedure](../tools/fixture-qa/README.md).
+The foreground AX example has no transport selector.
+
 ### macOS guest prototype
 
 Pin the synthetic child, window and checkbox. A notification only triggers another read. The adapter never changes focus. [PR #20](https://github.com/pyrlyn/octo-computer-use/pull/20) verified one foreground AX toggle and an independent child count on macOS 26.5.2 arm64. Moving or resizing a bound window or control invalidates the snapshot. The test app requests foreground once on launch. The adapter refuses focus loss. Capture is separate. No background mode.

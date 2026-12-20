@@ -48,3 +48,8 @@ Never send a real session to the viewer.
 shared Kotlin build to avoid two writers to cinterop output. Use one
 `moon run mcp-probe:smoke fixture-qa:verify` invocation on macOS. It verifies
 synthetic receipts and the C/CLI/MCP boundary. It grants no desktop access.
+
+[PR #21](https://github.com/pyrlyn/octo-computer-use/pull/21) adds `moon run fixture-qa:defaults-macos` to check disabled CLI
+sessions, default MCP discovery and a sample of each child's socket state.
+Keep the [guest transport checks](../../tools/fixture-qa/README.md) separate
+from the foreground AX test. The 87 scenarios use synthetic memory state.

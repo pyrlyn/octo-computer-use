@@ -20,3 +20,10 @@ tasks:
     toolchains: system
     options:
       cache: false
+  defaults-macos:
+    command: 'python3 defaults.py'
+    deps:
+      - fixture-qa:verify
+    toolchains: system
+    options:
+      cache: false

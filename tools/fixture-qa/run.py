@@ -7,7 +7,7 @@ import math
 import os
 import sys
 import time
-from contextlib import suppress
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from review import CASES, FORMAT, LIMIT, TRANSPORTS, WORKLOAD, encode, expected, unique_object
@@ -68,7 +68,7 @@ class Client:
                 and isinstance(answer.get("result"), dict))
         return answer["result"]
 
-    async def initialize(self):
+    async def initialize(self, fixture=True):
         info = await self.rpc("initialize", {
             "protocolVersion": VERSION, "capabilities": {},
             "clientInfo": {"name": "octo-fixture-qa", "version": "1"},
@@ -76,7 +76,8 @@ class Client:
         require(info["protocolVersion"] == VERSION and "tools" in info["capabilities"])
         await self.exchange(dict(jsonrpc="2.0", method="notifications/initialized"), notify=True)
         listing = await self.rpc("tools/list", {})
-        require(any(tool["name"] == "octo_session" for tool in listing["tools"]))
+        names = [tool["name"] for tool in listing["tools"]]
+        require("octo_session" in names if fixture else names == ["octo_capabilities"])
 
     async def __call__(self, op, **fields):
         envelope = dict(version=1, request=dict(op=op, **fields))
@@ -173,19 +174,28 @@ async def transaction(client, transport, scenario):
     return step, client.reply_bytes
 
 
-async def run_case(transport, scenario):
+@asynccontextmanager
+async def session_client(transport, scenario, *, defaults=False):
+    args = command(transport, scenario)
+    if defaults and transport != "api":
+        # Only the Rust lab requires an explicit scenario at startup.
+        require(args.pop() == "--fixture=disabled")
     child = await asyncio.create_subprocess_exec(
-        *command(transport, scenario), stdin=asyncio.subprocess.PIPE,
+        *args, stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=LIMIT,
     )
     try:
-        client = Client(child, transport == "mcp")
-        return await asyncio.wait_for(transaction(client, transport, scenario), TIMEOUT)
+        yield Client(child, transport == "mcp")
     finally:
         if child.returncode is None:
             with suppress(ProcessLookupError):
                 child.kill()
             await asyncio.wait_for(child.wait(), 1)
+
+
+async def run_case(transport, scenario):
+    async with session_client(transport, scenario) as client:
+        return await asyncio.wait_for(transaction(client, transport, scenario), TIMEOUT)
 
 
 def percentiles(samples):
