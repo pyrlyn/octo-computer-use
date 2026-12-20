@@ -1,0 +1,7 @@
+tasks:
+  test:
+    command: 'cargo test --locked -p octo-capture'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
