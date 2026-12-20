@@ -13,4 +13,4 @@ This is the delivery queue, not a list of implemented features. Details and acce
 
 Start with the fake core and the three transport contracts. In parallel, scope platform fixtures but do not implement three operating systems at once. Deliver the macOS vertical slice first; claim Windows/Linux capabilities only after their own native runs.
 
-The bootstrap exercises capability reporting only. Sessions, live native adapters and mutating MCP operations are not delivered. Tessera's separate Windows terminal adaptation must preserve Linux/macOS behavior and pass native Windows acceptance.
+[PR #10](https://github.com/pyrlyn/octo-computer-use/pull/10) adds a Rust session model and synthetic policy tests. Transport parity is pending. Live adapters remain disabled. Tessera's separate Windows terminal adaptation must preserve Linux/macOS behavior and pass native Windows acceptance.
