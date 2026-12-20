@@ -176,6 +176,17 @@ fn dual_geometry() {
         (Status::StaleSnapshot, Some(Outcome::NotApplied))
     );
     assert_eq!(app.query(b'?'), "0 0");
+    for i in 0..3 {
+        let old = observe(&mut engine, &id);
+        assert_eq!(app.query(b'+'), "one pixel");
+        let refused = engine.execute(action(&id, &old, &format!("one-pixel-{i}")));
+        assert_eq!(
+            refused.status,
+            Status::StaleSnapshot,
+            "physical pixel change {i}"
+        );
+        assert_eq!(app.query(b'?'), "0 0");
+    }
     let fresh = observe(&mut engine, &id);
     let applied = engine.execute(action(&id, &fresh, "new-dpi"));
     assert_eq!(
@@ -208,7 +219,7 @@ fn dual_geometry() {
     assert!(edge.virtual_desktop && edge.x == 0 && edge.y > 0);
     assert_eq!(map(-1, left.top - 1), None);
     println!(
-        "PASS real window {first} -> {next} -> {dpi} DPI, two stale actions rejected, one UIA toggle and fresh on, negative origin and gap verified"
+        "PASS real window {first} -> {next} -> {dpi} DPI, two transitions and three one-pixel changes fenced, one UIA toggle and fresh on, negative origin and gap verified"
     );
 }
 

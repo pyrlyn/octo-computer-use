@@ -32,6 +32,7 @@ static DWORD WINAPI commands(void *arg) {
     int command;
     while ((command = getchar()) != EOF) {
         if (command == 'P' || command == 'L') PostMessageW(window, WM_APP + 3, command, 0);
+        if (command == '+') PostMessageW(window, WM_APP + 4, 0, 0);
         if (command == '?') PostMessageW(window, WM_APP, 0, 0);
         if (command == '!') PostMessageW(window, WM_APP + 1, 0, 0);
         if (command == '1') PostMessageW(window, WM_APP + 2, 96, 0);
@@ -105,6 +106,19 @@ static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
     case WM_APP + 3:
         place(window, w == 'L');
         break;
+    case WM_APP + 4: {
+        RECT before, after;
+        if (!GetWindowRect(window, &before) ||
+            !SetWindowPos(window, NULL, 0, 0, before.right - before.left + 1,
+                          before.bottom - before.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE) ||
+            !GetWindowRect(window, &after) || after.right != before.right + 1) {
+            puts("resize failed");
+        } else {
+            puts("one pixel");
+        }
+        fflush(stdout);
+        break;
+    }
     case WM_DPICHANGED: {
         ++dpi_changes;
         const RECT *r = (const RECT *)l;
