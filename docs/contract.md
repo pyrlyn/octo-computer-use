@@ -115,4 +115,13 @@ Use a fresh profile, a new browser context and a private pipe. Resolve the named
 
 ### Optional ScreenCaptureKit provider
 
-The guest host must supply one previously approved synthetic window with matching PID, identity, dimensions and lifetime. Capture one frame only after AX fallback and a separate capture grant. The default build leaves this feature off. No guest capture verified.
+The guest host must supply one previously approved synthetic window with matching PID, identity, dimensions and lifetime. Capture one frame only after AX fallback and a separate capture grant. The default build leaves this feature off.
+
+[PR #22](https://github.com/pyrlyn/octo-computer-use/pull/22) verifies native 1× and 2× window captures in an authorized arm64
+guest. Require a successful OS preflight before looking up the supplied
+window ID and PID. Initialize CoreGraphics before constructing the filter
+in a process without AppKit. A move, resize, focus loss or replacement
+invalidates the previous scope. `Pixels::counter` accepts a top-left
+window-point origin and 1 to 16 complete 3×5 digit cells, including
+their gutters. Keep `Pixels` evidence if recognition fails. No image
+is written to disk. The guest capture test denies input.

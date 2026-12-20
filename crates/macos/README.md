@@ -50,3 +50,31 @@ must be bounded. Reject unverified identity or permission and return the current
 AX result first. Return no AX text only when a legitimate visual fallback is
 needed. The caller must discard pixels after use. A two-second deadline limits
 waiting for the image. A late framework completion cannot authorize a retry.
+
+## Native capture acceptance
+
+Build the same Swift fixture and replace only the guest runner with the
+feature-enabled version before transferring the pair.
+
+```sh
+MACOSX_DEPLOYMENT_TARGET=14.2 cargo build --locked -p octo-macos --example guest --features guest-capture
+cp target/debug/examples/guest build/qa/guest
+```
+
+In the isolated guest, run `./guest --expect-no-capture` in a context
+without Screen Recording permission. Expect refusal before window lookup.
+Use `./guest --foreground-capture` only with prior AX and capture approval
+for this fixture. It denies input, checks AX first and reads the bitmap
+counter only from the pinned Settings window. A missing grant, other window
+ID, stale geometry or withdrawn authorization must not produce a frame.
+Stop on loss of focus or a system prompt. Never automate a grant.
+
+Repeat in actual 1× and 2× guest display modes. Restore the original guest
+mode afterwards. The runner reads the window backing scale from AppKit.
+It verifies the counter both before and after resize, maps a half-size
+preview point and checks the result with AppKit hit-testing. Each observed
+frame is scoped to a single window. No screenshots or OCR payloads are saved.
+
+On macOS 26.5.2 arm64 the two 1× frames were 320×192 and 400×232 pixels.
+The two 2× frames were 640×384 and 800×464 pixels. The counter read 42
+and the point hit Notifications in all four cases with zero actions.

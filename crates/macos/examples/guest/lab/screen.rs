@@ -1,4 +1,4 @@
-use super::{Fixture, Run, console, policy};
+use super::{Fixture, Report, Run, console, policy};
 use octo_capture::{Evidence, Observation, Scope};
 use octo_core::session::{Decision, Status, Target};
 use octo_macos::{
@@ -48,17 +48,17 @@ struct Check<'a> {
     fixture: &'a Fixture,
     run: RefCell<Run>,
     scope: Scope,
-    initial: Vec<u32>,
+    initial: Report,
     pid: i32,
     window: SCWindow,
 }
 
 impl<'a> Check<'a> {
     fn new(fixture: &'a Fixture) -> Self {
-        let mut run = Run::open(fixture);
+        let mut run = Run::open(fixture, Decision::Deny);
         assert!(!run.read().checked);
         let initial = fixture.report();
-        let scale = u8::try_from(initial[9]).unwrap();
+        let scale = initial.scale;
         assert!(matches!(scale, 1 | 2));
         let pid = fixture.child.borrow().id() as i32;
         let scope = Scope {
@@ -66,12 +66,12 @@ impl<'a> Check<'a> {
                 app: format!("octo.guest.{pid}"),
                 window: "octo.Settings".into(),
             },
-            generation: initial[5].into(),
-            width: initial[7] * u32::from(scale),
-            height: initial[8] * u32::from(scale),
+            generation: initial.generation,
+            width: initial.points[0] * u32::from(scale),
+            height: initial.points[1] * u32::from(scale),
             scale,
         };
-        let window = select(initial[5], pid);
+        let window = select(initial.settings, pid);
         Self {
             fixture,
             run: RefCell::new(run),
@@ -90,10 +90,10 @@ impl<'a> Check<'a> {
             return Err(Status::Denied);
         }
         let report = self.fixture.report();
-        if report[4] != 1 {
+        if !report.focused {
             return Err(Status::FocusLost);
         }
-        if report[5] != self.initial[5] {
+        if report.settings != self.initial.settings {
             return Err(Status::TargetChanged);
         }
         if report != self.initial {
@@ -105,7 +105,7 @@ impl<'a> Check<'a> {
     fn read(&self, id: u32, grant: Decision, counter: bool) -> Result<Evidence, Status> {
         let request = Observation {
             scope: &self.scope,
-            policy: &policy(),
+            policy: &policy(Decision::Deny),
             capture: grant,
             ocr: false,
         };
@@ -124,7 +124,7 @@ impl<'a> Check<'a> {
     }
 
     fn verify(&self) {
-        let id = self.initial[5];
+        let id = self.initial.settings;
         assert!(
             matches!(self.read(id, Decision::Deny, false), Ok(Evidence::Accessibility(s)) if s=="false")
         );
@@ -133,19 +133,20 @@ impl<'a> Check<'a> {
             Err(Status::Denied)
         ));
         assert!(matches!(
-            self.read(self.initial[6], Decision::Allow, true),
+            self.read(self.initial.other, Decision::Allow, true),
             Err(Status::TargetChanged)
         ));
         let Evidence::Pixels(pixels) = self.read(id, Decision::Allow, true).unwrap() else {
             panic!("expected a scoped frame")
         };
-        let [width, height] = [self.initial[7], self.initial[8]];
+        let [width, height] = self.initial.points;
         let scale = pixels.scope.scale;
         println!(
             "frame {}x{} at {scale}x, backing {}x",
-            pixels.scope.width, pixels.scope.height, self.initial[9]
+            pixels.scope.width, pixels.scope.height, self.initial.scale
         );
-        assert!(matches!(pixels.counter([120,height-29],2),Some(Evidence::LocalOcr(s)) if s=="42"));
+        let counter = pixels.counter([120, height - 29], 2);
+        assert!(matches!(counter, Some(Evidence::LocalOcr(s)) if s == "42"));
         let frame = Frame {
             generation: self.scope.generation,
             points: [width, height],
@@ -168,16 +169,17 @@ pub fn acceptance() {
     fixture.send("resize");
     fixture.verify(0);
     assert!(matches!(
-        first.read(first.initial[5], Decision::Allow, true),
+        first.read(first.initial.settings, Decision::Allow, true),
         Err(Status::StaleSnapshot)
     ));
     first.run.borrow_mut().engine.revoke();
     let second = Check::new(&fixture);
     assert_eq!(first.scope.scale, second.scope.scale);
+    assert_ne!(first.scope.generation, second.scope.generation);
     second.verify();
     fixture.authorized.set(false);
     assert!(matches!(
-        second.read(second.initial[5], Decision::Allow, true),
+        second.read(second.initial.settings, Decision::Allow, true),
         Err(Status::Denied)
     ));
     second.run.borrow_mut().engine.revoke();

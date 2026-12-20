@@ -19,7 +19,14 @@ final class Counter: NSView {
 }
 
 // Private pipes to the guest runner. No command can click a control.
-final class Lab: NSObject, NSApplicationDelegate {
+final class Lab: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private var generation = 1
+
+    func windowDidMove(_ notification: Notification) { generation += 1 }
+    func windowDidResize(_ notification: Notification) { generation += 1 }
+    func windowDidResignKey(_ notification: Notification) { generation += 1 }
+    func windowWillClose(_ notification: Notification) { generation += 1 }
+
     private var counts = [0, 0]
     private var windows: [NSWindow] = []
     private var toggles: [NSButton] = []
@@ -30,6 +37,7 @@ final class Lab: NSObject, NSApplicationDelegate {
                               styleMask: [.titled, .closable, .resizable],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        if name == "Settings" { window.delegate = self }
         window.title = "Octo Fixture " + name
         window.setAccessibilityIdentifier("octo." + name)
         let toggle = NSButton(checkboxWithTitle: "Notifications", target: self,
@@ -94,7 +102,7 @@ final class Lab: NSObject, NSApplicationDelegate {
                   NSApp.isActive && settings.isKeyWindow ? 1 : 0,
                   settings.windowNumber, windows[0].windowNumber,
                   Int(frame.width), Int(frame.height), Int(settings.backingScaleFactor),
-                  Int(frame.minX), Int(frame.minY))
+                  generation)
             fflush(stdout)
         default:
             NSApp.terminate(nil)
