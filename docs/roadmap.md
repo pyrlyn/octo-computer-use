@@ -8,7 +8,7 @@ This is the delivery queue, not a list of implemented features. Details and acce
 - [ ] [#5 [Windows] UI Automation, deadlines and native window proof](https://github.com/pyrlyn/octo-computer-use/issues/5) — Verify the same UI outcome in Windows; a hung provider does not stop an independent target. Cover mixed DPI, negative origins, monitor gaps and blocked input.
 - [ ] [#6 [Linux] AT-SPI, per-session capabilities and Wayland/X11](https://github.com/pyrlyn/octo-computer-use/issues/6) — Separate native results for GNOME Wayland, KDE Wayland and X11; unsupported operations return explicit errors. Test fresh snapshot IDs, off-target rejection and text readback.
 - [ ] [#7 [Browser] Isolated executor and semantic locators](https://github.com/pyrlyn/octo-computer-use/issues/7) — Use a local fixture in an isolated browser, observe/action/verify end state, and prove transient UI or target change invalidates older refs.
-- [ ] [#8 [QA] Cross-platform fixture pack and verifiable action traces](https://github.com/pyrlyn/octo-computer-use/issues/8) — Report functional pass/deny/error rates, p50/p95 observation and action-to-verified-state, and artifact sizes. Test the same workload per transport with pass/skip split. Store no real-session traces.
+- [x] [#8 [QA] Cross-platform fixture pack and verifiable action traces](https://github.com/pyrlyn/octo-computer-use/issues/8) — Report functional pass/deny/error rates, p50/p95 observation and action-to-verified-state, and artifact sizes. Test the same workload per transport with pass/skip split. Store no real-session traces.
 - [ ] [#9 [Capture] On-demand scoped screenshots and optional local OCR](https://github.com/pyrlyn/octo-computer-use/issues/9) — Test OCR fallback on a synthetic fixture and refusal on missing capture permission. No persistence by default. No Screenpipe or Weylus code in this slice.
 
 Start with the fake core and the three transport contracts. In parallel, scope platform fixtures but do not implement three operating systems at once. Deliver the macOS vertical slice first; claim Windows/Linux capabilities only after their own native runs.
@@ -19,3 +19,9 @@ Start with the fake core and the three transport contracts. In parallel, scope p
 fresh synthetic sessions per transport with a separate lab state check.
 Use [fixture QA](../tools/fixture-qa/README.md) for the measurements. These
 numbers cover the local synthetic workload only.
+
+### macOS guest prototype ([PR #13](https://github.com/pyrlyn/octo-computer-use/pull/13), #4)
+
+Pin the synthetic child, window and checkbox. A notification only triggers another read. No automatic focus change.
+
+Run `moon run adapter-macos:test core:test` for deadline, state and 1×/2× mapping tests. Guest AX dispatch, live captures and focus preservation remain unverified. No background mode.

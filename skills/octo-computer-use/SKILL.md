@@ -31,3 +31,5 @@ failed and skipped counts separately. The [offline viewer](../../tools/fixture-q
 in [PR #12](https://github.com/pyrlyn/octo-computer-use/pull/12) accepts only
 a fixed synthetic trace so reviewing a recorded step cannot replay input.
 Never send a real session to the viewer.
+
+[macOS guest prototype](https://github.com/pyrlyn/octo-computer-use/pull/13) — Pin the synthetic child, window and checkbox. A notification only triggers another read. No automatic focus change. Run `moon run adapter-macos:test core:test` for deadline, state and 1×/2× mapping tests. Guest AX dispatch, live captures and focus preservation remain unverified. No background mode.
