@@ -6,3 +6,4 @@ projects:
   terminal-ui: packages/terminal-ui
   mcp: crates/mcp
   mcp-probe: tools/mcp-probe
+  fixture-qa: tools/fixture-qa
