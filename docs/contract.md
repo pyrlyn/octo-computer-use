@@ -107,7 +107,7 @@ Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An 
 
 ### Linux portal and AT-SPI prototype
 
-Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends. No native session tested. Readiness requires host evidence. Portal start, capture and compositor-specific capability discovery remain pending.
+Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends. [PR #23](https://github.com/pyrlyn/octo-computer-use/pull/23) requires direct-parent validation before binding and on each read. A valid Close returns ok and revokes the grant. For local portal shutdown call `native::close_portal` with its paired grant to revoke before waiting for D-Bus. A new grant requires a new snapshot. The [native checks](../crates/linux/README.md) cover AT-SPI and unstarted portal sessions. A reported source or device type confers no access.
 
 ### Isolated browser fixture
 

@@ -124,6 +124,7 @@ pub struct Session<A: Adapter> {
 impl<A: Adapter> Session<A> {
     pub fn execute(&mut self, r: Request) -> Reply {
         let action = matches!(r, Request::Act { .. });
+        let closing = matches!(r, Request::Close { .. });
         if let Err(s) = self.grant.check(&self.grant.target) {
             self.engine.revoke();
             let mut reply = Reply::new(s);
@@ -134,6 +135,12 @@ impl<A: Adapter> Session<A> {
             return reply;
         }
         let reply = self.engine.execute(r);
+        // A successful close intentionally invalidates its own grant. Do not
+        // replace the close receipt with a post-dispatch permission error.
+        if closing && reply.status == Status::Ok {
+            self.grant.close();
+            return reply;
+        }
         if let Err(s) = self.grant.check(&self.grant.target) {
             self.engine.revoke();
             return Reply {
@@ -166,6 +173,30 @@ mod tests {
             ttl: Duration::from_secs(10),
             ..Policy::default()
         }
+    }
+    #[test]
+    fn close_acknowledges_only_the_bound_session_and_revokes_the_grant() {
+        let grant = Grant::approved(target(), Desktop::X11, Decision::Allow).unwrap();
+        let mut session = grant.session(Fixture::default(), policy());
+        let id = session
+            .execute(Request::Open { target: target() })
+            .session_id
+            .unwrap();
+        let close = |session_id| Request::Close { session_id };
+        assert_eq!(
+            session.execute(close("wrong".into())).status,
+            Status::SessionExpired
+        );
+        assert_eq!(grant.check(&target()), Ok(()));
+        assert_eq!(session.execute(close(id.clone())).status, Status::Ok);
+        assert_eq!(
+            grant.can_capture(&policy(), &target()),
+            Err(Status::PermissionRequired)
+        );
+        assert_eq!(
+            session.execute(Request::Observe { session_id: id }).status,
+            Status::PermissionRequired
+        );
     }
     #[test]
     fn exact_text_only() {

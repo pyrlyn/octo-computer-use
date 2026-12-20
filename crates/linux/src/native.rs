@@ -13,8 +13,20 @@ impl Drop for Close {
     }
 }
 
+/// Invalidate local authority synchronously. A portal need not echo a
+/// Closed signal when the client itself closes a session. Even cancellation
+/// before the first poll of the returned future must leave the grant closed.
+pub fn close_portal<'a, T: SessionPortal>(
+    portal: &'a Portal<T>,
+    grant: &Grant,
+) -> impl Future<Output = Result<(), Status>> + 'a {
+    grant.close();
+    async move { portal.close().await.map_err(|_| Status::Unverified) }
+}
+
 /// Subscribe before exposing the grant. Run the returned future concurrently.
 /// EOF, subscription failure and dropping the watcher also revoke the grant.
+/// For a client-initiated close use [close_portal] with this same pair.
 pub async fn subscribe<T: SessionPortal>(
     portal: &Portal<T>,
     grant: Grant,
@@ -72,18 +84,23 @@ impl AtSpi {
         {
             return Err(Status::TargetChanged);
         }
-        Ok(grant.session(
-            Self {
-                grant: grant.clone(),
-                window,
-                control,
-            },
-            policy,
-        ))
+        // Do not construct a second live engine for a sibling's control.
+        // Its eventual Drop would also revoke the approved session.
+        let adapter = Self {
+            grant: grant.clone(),
+            window,
+            control,
+        };
+        bounded(
+            Instant::now() + std::time::Duration::from_secs(2),
+            adapter.check_parent(),
+        )?;
+        Ok(grant.session(adapter, policy))
     }
-    async fn read_state(&self) -> Result<Reading, Status> {
-        let target = self.grant.target.clone();
-        self.grant.check(&target)?;
+
+    async fn check_parent(&self) -> Result<(), Status> {
+        let target = &self.grant.target;
+        self.grant.check(target)?;
         let parent = self
             .control
             .parent()
@@ -94,6 +111,12 @@ impl AtSpi {
         {
             return Err(Status::TargetChanged);
         }
+        self.grant.check(target)
+    }
+
+    async fn read_state(&self) -> Result<Reading, Status> {
+        let target = self.grant.target.clone();
+        self.check_parent().await?;
         if !self
             .window
             .get_state()
