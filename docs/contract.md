@@ -95,3 +95,7 @@ Pin the synthetic child, window and checkbox. A notification only triggers anoth
 ### Scoped observation
 
 Read accessibility first. Require separate approval and OS permission before acquiring one window frame and recheck access before returning it. Keep pixels, local OCR and accessibility evidence distinct. OCR supports a fixed 3×5 counter font only. No OS capture provider, recording, persistence or input authorization.
+
+### Windows UI Automation
+
+Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An uncertain toggle blocks further input for that session. Read state again. No native Windows guest result. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.

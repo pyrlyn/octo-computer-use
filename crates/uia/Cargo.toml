@@ -1,0 +1,10 @@
+[package]
+name = "octo-uia"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+octo-core = { path = "../core" }
+[target.'cfg(windows)'.dependencies]
+windows = {version="=0.62.2", features=["Win32_Foundation","Win32_System_Com","Win32_System_Ole","Win32_System_Variant","Win32_UI_Accessibility","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi"]}

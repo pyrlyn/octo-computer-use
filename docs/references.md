@@ -45,3 +45,10 @@ informed scoped observer lifetime. Octo registers only the exact checkbox while
 waiting for readback and releases the observer even on failure. No watcher code
 copied. The guest prototype uses accessibility-sys 0.2 and Core Foundation
 bindings for the Apple API.
+
+[FlaUI](https://github.com/FlaUI/FlaUI) informed the delayed UIA toggle
+test design. The Windows guest fixture in `crates/uia/fixture.c` emits an
+attempt marker and the eventual checked state independently of the Rust
+pattern reader. Require one attempt and changed state under the exact child
+window. Run a second fixture separately and withhold authorization on target
+replacement. No .NET code or runtime imported.
