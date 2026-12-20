@@ -5,3 +5,9 @@ tasks:
     options:
       runFromWorkspaceRoot: true
       cache: false
+  capture-test:
+    command: 'cargo test --locked -p octo-macos --features guest-capture'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false

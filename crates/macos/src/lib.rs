@@ -4,6 +4,8 @@ use std::time::{Duration, Instant};
 
 #[cfg(target_os = "macos")]
 pub mod ax;
+#[cfg(all(target_os = "macos", feature = "guest-capture"))]
+pub mod capture;
 
 /// Notifications only shorten the wait. Require an independent read of the
 /// same focused window and control, including when the provider emits nothing.
