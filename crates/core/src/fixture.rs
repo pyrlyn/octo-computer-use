@@ -117,3 +117,36 @@ pub fn engine(mode: Scenario) -> (Engine<Fixture>, Fixture) {
     };
     (Engine::new(fixture.clone(), target(), policy), fixture)
 }
+
+/// Process-local synthetic endpoint. There is no route to an OS adapter here.
+pub struct Runtime {
+    engine: Engine<Fixture>,
+    oracle: Fixture,
+}
+
+impl Runtime {
+    pub fn start(option: &str) -> Option<Self> {
+        let (engine, oracle) = engine(match option {
+            "--fixture=disabled" => Scenario::Disabled,
+            "--fixture=approved" => Scenario::Approved,
+            "--fixture=observe-only" => Scenario::ObserveOnly,
+            "--fixture=denied" => Scenario::Denied,
+            "--fixture=timeout" => Scenario::Timeout,
+            "--fixture=missing-permission" => Scenario::MissingPermission,
+            "--fixture=revoked" => Scenario::Revoked,
+            _ => return None,
+        });
+        Some(Self { engine, oracle })
+    }
+
+    pub fn call(&mut self, bytes: &[u8]) -> String {
+        if bytes.len() <= 65536
+            && let Ok(value) = serde_json::from_slice::<serde_json::Value>(bytes)
+            && value == serde_json::json!({"version":1,"request":{"op":"oracle"}})
+        {
+            let fixture = self.oracle.0.borrow();
+            return serde_json::json!({"status":"ok","inputs":fixture.inputs,"checked":fixture.state.checked}).to_string();
+        }
+        serde_json::to_string(&self.engine.execute_json(bytes)).expect("serializable receipt")
+    }
+}

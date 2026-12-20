@@ -25,3 +25,5 @@ mod tests {
         assert_eq!(first, octo_core::capabilities().as_ptr());
     }
 }
+
+mod fixture;
