@@ -1,0 +1,16 @@
+dependsOn: [cli, mcp]
+tasks:
+  test:
+    command: 'python3 -m unittest -v'
+    toolchains: system
+    options:
+      cache: false
+  smoke:
+    command: 'bash tools/mcp-probe/smoke.sh'
+    deps:
+      - cli:smoke
+      - mcp:build
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false

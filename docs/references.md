@@ -1,6 +1,6 @@
 # Feature references
 
-Compare user-visible behaviors, not implementation languages. These references inform the design; their source is not vendored and no external provider is required.
+Compare user-visible behaviors, not implementation languages. These references inform the design. The sole code adaptation is credited in the third-party notices; no external provider is required.
 
 | Reference | Adopt as an Octo feature | Do not inherit |
 | --- | --- | --- |
@@ -8,3 +8,30 @@ Compare user-visible behaviors, not implementation languages. These references i
 | [Open Computer Use](https://github.com/iFurySt/open-computer-use) | Accessibility-first interaction, a reusable MCP entry point, and separated platform adapters. Test whether targeting can avoid disturbing foreground work. | Locked-session control, automatic security grants, client configuration changes without consent, or assuming all platforms can perform the same actions. |
 
 Octo's focus: one portable contract for three entry points; explicit target scope and freshness; reproducible tests for failure cases as well as the happy path.
+
+## Platform map
+
+| Target | Source and behavior to borrow | Scope and validation |
+| --- | --- | --- |
+| Shared API/CLI/MCP | [Vercel agent-desktop](https://github.com/vercel-labs/agent-desktop): snapshot-bound element IDs, an explicit ambiguity error, compact subtree views, and one JSON result per CLI call. Open Computer Use adds an MCP interoperability reference. | Prefer the same behavior through all three transports. A fresh ref is required; no retry of uncertain actions. |
+| macOS | Vercel and Open Computer Use: Accessibility-first controls and minimal focus disturbance. [Cua Driver](https://github.com/trycua/cua): native observation and an isolated guest for verification. | Accessibility and capture are separate capabilities. No locked-session operation. Test focus ownership and target-scoped 1×/2× captures in a guest. |
+| Windows | Vercel's Rust UI Automation adapter and coordinate model. A small pure coordinate calculation is adapted in [octo-windows](../crates/windows/src/lib.rs); see [notices](../THIRD_PARTY_NOTICES.md). | UI Automation patterns first. Test DPI, negative monitor origins, monitor gaps and mixed-monitor focus in a native guest before implementing physical input. |
+| Linux | [agent-sh/computer-use-linux](https://github.com/agent-sh/computer-use-linux) (Rust, MIT): separate AT-SPI, windowing, capture and input readiness; expose concrete blockers; prefer scoped semantic actions and fresh snapshot IDs. | Validate Wayland and X11 separately, with GNOME and KDE as first Wayland test targets. No privileged injection fallback or automatic compositor changes. |
+| Browser | [Gemini preview](https://github.com/google-gemini/computer-use-preview): executor loop in an isolated Playwright session. Prefer semantic locators where available. | Use a separate browser adapter, not a special case in desktop coordinates. No Gemini runtime dependency. |
+| Cross-platform QA | [trycua/cua](https://github.com/trycua/cua): reusable guest fixtures and comparable evaluations. | Compare first observation, action-to-confirmed-state, focus side effects, payload bytes and denied/unsupported results. Keep guest provisioning external to the core. |
+
+No Linux, Gemini, Open Computer Use, Cua or Screenpipe code is vendored here. Before future imports, review the exact source file and dependency notices at a pinned revision. Do not assume one repository-level license covers Cua Spaces, benchmarks or perception artifacts.
+
+## Capture and OCR: a separate scope
+
+[Screenpipe](https://github.com/screenpipe/screenpipe) combines event-triggered capture, accessibility data and OCR fallback. For Octo, consider only **on-demand, target-scoped capture** and optional OCR when both the accessibility adapter and authorized screenshot policy permit it. Keep accessibility, OCR and pixel provenance distinct; OCR text alone cannot authorize a click. Continuous recording, microphone/audio ingestion, cross-session history, and durable search are explicitly outside the first release. Consider a separate opt-in module only after a retention and consent design. The upstream [source license](https://github.com/screenpipe/screenpipe/blob/main/LICENSE.md) limits allowed uses; this is a feature reference, not a code source.
+
+## Additional implementation and evaluation references
+
+| Reference | Use in Octo | Keep outside the core |
+| --- | --- | --- |
+| [Agent-S](https://github.com/simular-ai/Agent-S) | QA: score task success by observable end-state, not intermediate clicks; use fixed test fixtures. | Planner, models, and self-generated interface changes. |
+| [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) | Windows: bound UI Automation connection and transaction waits; test one hung provider alongside a normal target. | No upstream Python runtime or general-purpose shell exposure. |
+| [RobotGo](https://github.com/go-vgo/robotgo) | All native adapters: separately declare tested input/capture features, account for X11 vs. Wayland, and reject unsupported capabilities. | No Go runtime, global hooks or privileged fallback. |
+| [Weylus](https://github.com/H-M-H/Weylus) | Linux/optional remote QA: selected-window capture and coordinate mapping as design references. | No agent-to-desktop remote streaming in M0/M1; no AGPL source imported. |
+| [Fara](https://github.com/microsoft/fara) | Browser/QA: a per-step action/observation trace with a separate end-state verdict for replayable synthetic scenarios. | No model dependency, downloaded real trajectories, or continuous recording. |

@@ -1,0 +1,6 @@
+/target/
+/.moon/cache/
+**/.gradle/
+**/.kotlin/
+**/build/
+__pycache__/

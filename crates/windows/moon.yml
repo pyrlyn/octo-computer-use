@@ -1,0 +1,7 @@
+tasks:
+  test:
+    command: 'cargo test --locked -p octo-windows'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false

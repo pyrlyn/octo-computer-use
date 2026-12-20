@@ -1,0 +1,20 @@
+dependsOn:
+  - ffi
+  - terminal-ui
+tasks:
+  build:
+    command: 'gradle -p apps/cli --no-daemon linkDebugExecutableHost'
+    deps:
+      - ffi:build
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+  smoke:
+    command: 'gradle -p apps/cli --no-daemon smokeCli'
+    deps:
+      - ffi:build
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false

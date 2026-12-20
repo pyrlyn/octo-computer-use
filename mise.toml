@@ -1,0 +1,5 @@
+[tools]
+rust = "1.95.0"
+java = "temurin-21"
+gradle = "9.8.2"
+"aqua:moonrepo/moon" = "2.6.10"

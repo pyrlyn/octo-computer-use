@@ -2,9 +2,10 @@
 
 Local desktop and browser automation for agents, with one behavior contract exposed through a library API, CLI, and Model Context Protocol (MCP). No model provider required.
 
-**Status: design scaffold.** There is no runnable backend, CLI, or MCP server yet. Examples in the contract are proposals, not installation instructions.
+**Status: bootstrap.** The first vertical slice reports capabilities through the Rust C ABI, Kotlin/Native CLI and Rust MCP server. It does not control a real desktop. See the [monorepo and build guide](docs/monorepo.md) for tested versus planned targets.
 
 - [Architecture, feature scope and acceptance](docs/architecture.md)
+- [Implementation roadmap and issues](docs/roadmap.md)
 - [Proposed API, CLI and MCP contract](docs/contract.md)
 - [Feature references](docs/references.md)
 - [Agent skill](skills/octo-computer-use/SKILL.md)

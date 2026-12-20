@@ -1,0 +1,16 @@
+# Implementation roadmap
+
+This is the delivery queue, not a list of implemented features. Details and acceptance belong to the individual issues. See [references](references.md) for what is and is not imported.
+
+- [ ] [#2 [Core] Session model, action receipts and policy fixtures](https://github.com/pyrlyn/octo-computer-use/issues/2) — A deterministic fake adapter proves wrong target, focus loss, stale refs, denies, and unknown/not-applied outcomes independently.
+- [ ] [#3 [API, CLI, MCP] Expose one contract through three transports](https://github.com/pyrlyn/octo-computer-use/issues/3) — Fixture results and typed errors match over all three entry points. One CLI JSON result, clean MCP stdout, no network listener by default.
+- [ ] [#4 [macOS] Accessibility-first adapter in a synthetic guest](https://github.com/pyrlyn/octo-computer-use/issues/4) — On an unlocked authorized Apple Silicon guest, toggle a synthetic app control and verify the new state. Test lost focus, permission denial, and 1×/2× screenshots separately.
+- [ ] [#5 [Windows] UI Automation, deadlines and native window proof](https://github.com/pyrlyn/octo-computer-use/issues/5) — Verify the same UI outcome in Windows; a hung provider does not stop an independent target. Cover mixed DPI, negative origins, monitor gaps and blocked input.
+- [ ] [#6 [Linux] AT-SPI, per-session capabilities and Wayland/X11](https://github.com/pyrlyn/octo-computer-use/issues/6) — Separate native results for GNOME Wayland, KDE Wayland and X11; unsupported operations return explicit errors. Test fresh snapshot IDs, off-target rejection and text readback.
+- [ ] [#7 [Browser] Isolated executor and semantic locators](https://github.com/pyrlyn/octo-computer-use/issues/7) — Use a local fixture in an isolated browser, observe/action/verify end state, and prove transient UI or target change invalidates older refs.
+- [ ] [#8 [QA] Cross-platform fixture pack and verifiable action traces](https://github.com/pyrlyn/octo-computer-use/issues/8) — Report functional pass/deny/error rates, p50/p95 observation and action-to-verified-state, and artifact sizes. Test the same workload per transport with pass/skip split. Store no real-session traces.
+- [ ] [#9 [Capture] On-demand scoped screenshots and optional local OCR](https://github.com/pyrlyn/octo-computer-use/issues/9) — Test OCR fallback on a synthetic fixture and refusal on missing capture permission. No persistence by default. No Screenpipe or Weylus code in this slice.
+
+Start with the fake core and the three transport contracts. In parallel, scope platform fixtures but do not implement three operating systems at once. Deliver the macOS vertical slice first; claim Windows/Linux capabilities only after their own native runs.
+
+The bootstrap exercises capability reporting only. Sessions, live native adapters and mutating MCP operations are not delivered. Tessera's separate Windows terminal adaptation must preserve Linux/macOS behavior and pass native Windows acceptance.

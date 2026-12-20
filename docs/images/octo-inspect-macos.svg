@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="733.6" height="494" viewBox="0 0 733.6 494">
+<rect width="100%" height="100%" rx="10" fill="#0D0F15"/>
+<rect width="100%" height="34" rx="10" fill="#161922"/>
+<rect y="24" width="100%" height="10" fill="#161922"/>
+<circle cx="18" cy="17" r="6" fill="#FF5F57"/>
+<circle cx="38" cy="17" r="6" fill="#FEBC2E"/>
+<circle cx="58" cy="17" r="6" fill="#28C840"/>
+<text x="366.8" y="21.5" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#8A90A2">Octo Inspector</text>
+<g font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+<text x="14" y="61.5" fill="#C5CAD8" textLength="142.8" lengthAdjust="spacingAndGlyphs">Octo Computer Use</text>
+<text x="14" y="97.5" fill="#C5CAD8" textLength="126" lengthAdjust="spacingAndGlyphs">Rust ABI status</text>
+<text x="14" y="133.5" fill="#C5CAD8" textLength="420" lengthAdjust="spacingAndGlyphs">{&quot;abi_version&quot;:1,&quot;adapters&quot;:[],&quot;live_input&quot;:false}</text>
+<text x="14" y="169.5" fill="#9B8CFF" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs">Esc</text>
+<text x="47.6" y="169.5" fill="#565D70" textLength="33.6" lengthAdjust="spacingAndGlyphs">quit</text>
+</g>
+</svg>
