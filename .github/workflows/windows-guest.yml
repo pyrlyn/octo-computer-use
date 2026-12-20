@@ -23,6 +23,8 @@ jobs:
   guest:
     runs-on: windows-2025
     timeout-minutes: 10
+    env:
+      OCTO_DUAL: ${{ inputs.dual || (github.event_name == 'push' && endsWith(github.ref, '-dpi-guest')) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -34,7 +36,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\octo-fixture.exe --desktop
       - name: Extend guest desktop
-        if: inputs.dual || github.ref == 'refs/heads/codex/octo-dpi-guest'
+        if: env.OCTO_DUAL == 'true'
         run: ./crates/uia/guest/displays.ps1
       - name: Native Windows tests
         run: cargo test --locked -p octo-windows -p octo-uia
@@ -46,5 +48,3 @@ jobs:
           $extra = @()
           if ($env:OCTO_DUAL -eq 'true') { $extra += '--dual' }
           .\target\debug\examples\uia_guest.exe --approved-guest @extra
-        env:
-          OCTO_DUAL: ${{ inputs.dual || github.ref == 'refs/heads/codex/octo-dpi-guest' }}

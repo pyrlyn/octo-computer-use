@@ -42,7 +42,7 @@ Read accessibility first. Require separate approval and OS permission before acq
 
 Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An uncertain toggle blocks further input for that session. Read state again.
 
-[PR #25](https://github.com/pyrlyn/octo-computer-use/pull/25) verified the [native Windows guest](../crates/uia/README.md) on x64. The test covered delayed readback, a real stalled window, wrong owner, lost focus, disabled input, mid-action resize and no retries after uncertainty. Win32 sized the fixture for 96 and 144 DPI. Negative origins and gaps use a synthetic layout. Test real mixed-monitor transitions before considering physical input. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
+[PR #25](https://github.com/pyrlyn/octo-computer-use/pull/25) verified the [native Windows guest](../crates/uia/README.md) on x64. The test covered delayed readback, a real stalled window, wrong owner, lost focus, disabled input, mid-action resize and no retries after uncertainty. [PR #28](https://github.com/pyrlyn/octo-computer-use/pull/28) adds a separate two-monitor guest check for #26. Move the same window between Windows outputs at 96 and 144 DPI. Reject stale actions on both transitions and on single-pixel resizes. Use the actual output rectangles for the negative origin and gap. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
 
 ### Linux portal and AT-SPI prototype ([PR #16](https://github.com/pyrlyn/octo-computer-use/pull/16), #6)
 

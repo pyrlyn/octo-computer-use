@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
-if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows' -or
+    $env:GITHUB_ACTIONS -ne 'true' -or $env:OCTO_DUAL -ne 'true') {
     throw 'Dedicated hosted Windows VM required'
 }
 $dir = 'C:\VirtualDisplayDriver'
@@ -27,6 +28,7 @@ try {
     Pop-Location
 }
 Start-Sleep -Seconds 4
-Get-PnpDevice -Class Display -PresentOnly | Select-Object Status,FriendlyName
+$device = Get-PnpDevice -PresentOnly -Class Display | Where-Object FriendlyName -eq 'USB Mobile Monitor Virtual Display'
+if ($device.Status -ne 'OK') { throw 'The test display is not ready' }
 .\displays.exe
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
