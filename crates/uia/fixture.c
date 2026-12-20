@@ -21,18 +21,46 @@ static int interactive(void) {
     return result;
 }
 
+static UINT delay_ms = 120;
+static unsigned attempts;
+static int disabled;
+
+static DWORD WINAPI commands(void *arg) {
+    HWND window = (HWND)arg;
+    int command;
+    while ((command = getchar()) != EOF) {
+        if (command == '?') PostMessageW(window, WM_APP, 0, 0);
+        if (command == '!') PostMessageW(window, WM_APP + 1, 0, 0);
+    }
+    PostMessageW(window, WM_CLOSE, 0, 0);
+    return 0;
+}
+
 static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
     switch (msg) {
     case WM_CREATE:
-        CreateWindowW(L"BUTTON", L"Notifications",
+        if (!CreateWindowW(L"BUTTON", L"Notifications",
                       WS_VISIBLE | WS_CHILD | BS_CHECKBOX, 20, 20, 200, 40,
-                      window, (HMENU)101, GetModuleHandleW(NULL), NULL);
+                      window, (HMENU)101, GetModuleHandleW(NULL), NULL)) return -1;
+        if (disabled) EnableWindow(GetDlgItem(window, 101), FALSE);
+        break;
+    case WM_APP:
+        printf("%u %d\n", attempts, IsDlgButtonChecked(window, 101) == BST_CHECKED);
+        fflush(stdout);
+        break;
+    case WM_APP + 1:
+        puts("blocked");
+        fflush(stdout);
+        Sleep(8000);
+        puts("resumed");
+        fflush(stdout);
         break;
     case WM_COMMAND:
         if (LOWORD(w) == 101 && HIWORD(w) == BN_CLICKED) {
+            ++attempts;
             puts("attempt");
             fflush(stdout);
-            SetTimer(window, 1, 120, NULL);
+            SetTimer(window, 1, delay_ms, NULL);
         }
         break;
     case WM_TIMER:
@@ -61,6 +89,10 @@ int main(int argc, char **argv) {
                GetSystemMetrics(SM_CMONITORS), GetDpiForSystem());
         return 0;
     }
+    if (argc != 2) return 5;
+    if (!strcmp(argv[1], "late")) delay_ms = 2800;
+    else if (!strcmp(argv[1], "disabled")) disabled = 1;
+    else if (strcmp(argv[1], "normal")) return 5;
     WNDCLASSW wc = {0};
     wc.lpfnWndProc = events;
     wc.hInstance = GetModuleHandleW(NULL);
@@ -70,6 +102,9 @@ int main(int argc, char **argv) {
                                 WS_OVERLAPPEDWINDOW | WS_VISIBLE, CW_USEDEFAULT,
                                 CW_USEDEFAULT, 350, 180, NULL, NULL, wc.hInstance, NULL);
     if (!window) return 2;
+    HANDLE reader = CreateThread(NULL, 0, commands, window, 0, NULL);
+    if (!reader) return 6;
+    CloseHandle(reader);
     printf("%lu %p\n", GetCurrentProcessId(), (void *)window);
     fflush(stdout);
     MSG msg;

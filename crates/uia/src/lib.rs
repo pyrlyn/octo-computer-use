@@ -12,6 +12,7 @@ enum Job {
 }
 pub struct Worker {
     send: Option<SyncSender<Job>>,
+    pending: Option<Reading>,
     uncertain: bool,
 }
 impl Worker {
@@ -45,6 +46,7 @@ impl Worker {
         });
         Self {
             send: Some(send),
+            pending: None,
             uncertain: false,
         }
     }
@@ -55,16 +57,29 @@ impl Adapter for Worker {
     }
     fn read(&mut self, d: Instant) -> Result<Reading, Status> {
         let (tx, rx) = mpsc::sync_channel(1);
-        self.send
+        let result = self
+            .send
             .as_ref()
             .ok_or(Status::Cancelled)?
             .try_send(Job::Read(d, tx))
-            .map_err(|_| Status::TimedOut)?;
-        rx.recv_timeout(d.saturating_duration_since(Instant::now()))
-            .map_err(|_| Status::TimedOut)?
+            .map_err(|_| Status::TimedOut)
+            .and_then(|_| {
+                rx.recv_timeout(d.saturating_duration_since(Instant::now()))
+                    .map_err(|_| Status::TimedOut)?
+            });
+        // This is the engine's independent read after the provider reported success.
+        if let Some(before) = self.pending.take() {
+            self.uncertain = true;
+            let current = result.as_ref().map_err(|s| *s)?;
+            if !changed(&before, current, true)? {
+                return Err(Status::Unverified);
+            }
+            self.uncertain = false;
+        }
+        result
     }
     fn toggle(&mut self, r: &Reading, d: Instant) -> Dispatch {
-        if self.uncertain {
+        if self.uncertain || self.pending.is_some() {
             return Dispatch::Rejected(Status::Unverified);
         }
         let (tx, rx) = mpsc::sync_channel(1);
@@ -77,7 +92,11 @@ impl Adapter for Worker {
         let result = rx
             .recv_timeout(d.saturating_duration_since(Instant::now()))
             .unwrap_or(Dispatch::Uncertain(Status::TimedOut));
-        self.uncertain = matches!(result, Dispatch::Uncertain(_));
+        match result {
+            Dispatch::Sent => self.pending = Some(r.clone()),
+            Dispatch::Uncertain(_) => self.uncertain = true,
+            Dispatch::Rejected(_) => {}
+        }
         result
     }
 }
@@ -85,7 +104,14 @@ impl Adapter for Worker {
 pub mod native;
 
 pub fn validate(before: &Reading, current: &Reading, enabled: bool) -> Result<(), Status> {
-    if before.target != current.target {
+    if changed(before, current, enabled)? {
+        return Err(Status::StaleSnapshot);
+    }
+    Ok(())
+}
+
+fn changed(before: &Reading, current: &Reading, enabled: bool) -> Result<bool, Status> {
+    if before.target != current.target || before.element_id != current.element_id {
         return Err(Status::TargetChanged);
     }
     if !current.focused {
@@ -94,10 +120,10 @@ pub fn validate(before: &Reading, current: &Reading, enabled: bool) -> Result<()
     if !enabled {
         return Err(Status::PermissionRequired);
     }
-    if before != current {
+    if before.revision != current.revision {
         return Err(Status::StaleSnapshot);
     }
-    Ok(())
+    Ok(before.checked != current.checked)
 }
 
 #[cfg(test)]
@@ -152,6 +178,36 @@ mod tests {
         ));
         assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
+    #[test]
+    fn changed_value_cannot_hide_dpi_change_or_disabled_control() {
+        let before = Lab::default().state;
+        let mut after = before.clone();
+        after.checked = !before.checked;
+        assert_eq!(changed(&before, &after, true), Ok(true));
+        assert_eq!(
+            changed(&before, &after, false),
+            Err(Status::PermissionRequired)
+        );
+        after.revision += 1;
+        assert_eq!(changed(&before, &after, true), Err(Status::StaleSnapshot));
+    }
+
+    #[test]
+    fn failed_final_verification_blocks_more_input_even_after_observing_again() {
+        let mut worker = Worker::start(|| Ok(octo_core::fixture::Fixture::default()));
+        let d = || Instant::now() + Duration::from_secs(1);
+        let before = worker.read(d()).unwrap();
+        assert!(matches!(worker.toggle(&before, d()), Dispatch::Sent));
+        // The synthetic adapter increments its revision when it toggles.
+        assert_eq!(worker.read(d()), Err(Status::StaleSnapshot));
+        let current = worker.read(d()).unwrap();
+        assert!(current.checked);
+        assert!(matches!(
+            worker.toggle(&current, d()),
+            Dispatch::Rejected(Status::Unverified)
+        ));
+    }
+
     #[test]
     fn changed_dpi_and_disabled_control_reject_before_toggle() {
         let r = Lab::default().state;

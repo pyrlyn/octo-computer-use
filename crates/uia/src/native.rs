@@ -1,5 +1,5 @@
 //! One Windows guest fixture bound by its host. No coordinate or focus fallback.
-use super::{Worker, validate};
+use super::{Worker, changed, validate};
 use octo_core::session::*;
 use std::time::{Duration, Instant};
 use windows::Win32::{
@@ -186,9 +186,12 @@ impl Adapter for Provider {
             return Dispatch::Uncertain(status(e));
         }
         while Instant::now() < d {
-            match self.read(d) {
-                Ok(current) if current.checked != expected.checked => return Dispatch::Sent,
-                Ok(_) => std::thread::sleep(Duration::from_millis(15)),
+            match self
+                .inspect(d)
+                .and_then(|(r, _, enabled)| changed(expected, &r, enabled))
+            {
+                Ok(true) => return Dispatch::Sent,
+                Ok(false) => std::thread::sleep(Duration::from_millis(15)),
                 Err(s) => return Dispatch::Uncertain(s),
             }
         }

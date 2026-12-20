@@ -30,3 +30,9 @@ jobs:
           .\octo-fixture.exe --desktop
       - name: Native Windows tests
         run: cargo test --locked -p octo-windows -p octo-uia
+      - name: Verify live UI Automation against the synthetic child
+        run: |
+          cargo build --locked -p octo-uia --example uia_guest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item octo-fixture.exe target/debug/examples/
+          .\target\debug\examples\uia_guest.exe --approved-guest
