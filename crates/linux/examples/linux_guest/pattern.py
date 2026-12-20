@@ -31,16 +31,34 @@ def change():
     return True
 
 
-def ready():
-    if not window.get_mapped():
-        return True
-    assert Gdk.Display.get_default().__class__.__name__ == "GdkWaylandDisplay"
-    if window.get_size() != (800, 600):
-        raise RuntimeError(f"unexpected fixture size {window.get_size()}")
-    print("wayland", flush=True)
+# Mapping alone succeeds even when the compositor has stopped sending
+# frame callbacks. Require repeated paints across two fixture changes.
+paints = []
+
+
+def painted(clock):
+    if not window.get_mapped() or len(paints) >= 3:
+        return
+    blue = context.has_class("blue")
+    if not paints or paints[-1] != blue:
+        paints.append(blue)
+    if len(paints) == 3:
+        if Gdk.Display.get_default().__class__.__name__ != "GdkWaylandDisplay":
+            print("wrong display", flush=True)
+        elif window.get_size() != (800, 600):
+            print("wrong size", flush=True)
+        else:
+            print("wayland", flush=True)
+
+
+def deadline():
+    if len(paints) < 3:
+        print("stalled", flush=True)
+        Gtk.main_quit()
     return False
 
 
-GLib.timeout_add(50, ready)
+window.get_frame_clock().connect("after-paint", painted)
+GLib.timeout_add_seconds(5, deadline)
 GLib.timeout_add(400, change)
 Gtk.main()

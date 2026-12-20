@@ -146,6 +146,7 @@ async fn choose(cast: &Screencast, portal: &Portal, seconds: u64) -> Result<u32,
         },
     )
     .await?;
+    println!("Received portal Start response");
     let result = request.response().map_err(|_| Status::Denied)?;
     window_node(
         result
@@ -204,6 +205,7 @@ async fn consume(
         }
         check_seat(seat).await?;
         grant.can_capture(&policy, &target)?;
+        println!("{desktop:?} opened portal PipeWire remote for one ephemeral window");
         let consumer = Task::start(include_str!("consumer.py"), Some((socket, node)));
         let line = consumer.line().await?;
         let fields: Vec<_> = line.split_whitespace().collect();
@@ -258,10 +260,15 @@ async fn check(desktop: Desktop, test_timeout: bool, seat: &zbus::Proxy<'_>) -> 
         return Err(Status::Unsupported);
     }
     let mut app = Task::start(include_str!("pattern.py"), None);
-    if app.line().await? != "wayland" {
-        return Err(Status::Unsupported);
+    match app.line().await?.as_str() {
+        "wayland" => println!("{desktop:?} synthetic window repainted via Wayland"),
+        "stalled" => {
+            eprintln!("No changing Wayland paints before the fixture deadline");
+            return Err(Status::TimedOut);
+        }
+        "wrong size" => return Err(Status::TargetChanged),
+        _ => return Err(Status::Unsupported),
     }
-    println!("{desktop:?} synthetic window mapped via Wayland");
     let cast = Screencast::new().await.map_err(|_| Status::Unsupported)?;
     let portal = cast
         .create_session(Default::default())
