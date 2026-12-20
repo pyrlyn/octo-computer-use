@@ -43,4 +43,8 @@ jobs:
           cargo build --locked -p octo-uia --example uia_guest
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item octo-fixture.exe target/debug/examples/
-          .\target\debug\examples\uia_guest.exe --approved-guest
+          $extra = @()
+          if ($env:OCTO_DUAL -eq 'true') { $extra += '--dual' }
+          .\target\debug\examples\uia_guest.exe --approved-guest @extra
+        env:
+          OCTO_DUAL: ${{ inputs.dual || github.ref == 'refs/heads/codex/octo-dpi-guest' }}

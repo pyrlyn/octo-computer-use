@@ -23,6 +23,7 @@ static int interactive(void) {
 
 static UINT delay_ms = 120;
 static unsigned attempts;
+static unsigned dpi_changes;
 static int disabled;
 static int resize_on_toggle;
 
@@ -30,6 +31,7 @@ static DWORD WINAPI commands(void *arg) {
     HWND window = (HWND)arg;
     int command;
     while ((command = getchar()) != EOF) {
+        if (command == 'P' || command == 'L') PostMessageW(window, WM_APP + 3, command, 0);
         if (command == '?') PostMessageW(window, WM_APP, 0, 0);
         if (command == '!') PostMessageW(window, WM_APP + 1, 0, 0);
         if (command == '1') PostMessageW(window, WM_APP + 2, 96, 0);
@@ -51,6 +53,29 @@ static void resize_fixture(HWND window, UINT dpi) {
         puts("resize failed");
     } else {
         printf("%ld %ld\n", rect.right - rect.left, rect.bottom - rect.top);
+    }
+    fflush(stdout);
+}
+
+// Move only this child. Report the actual output and the window's own DPI.
+static void place(HWND window, BOOL left) {
+    POINT point = {left ? -1 : 0, 120};
+    HMONITOR monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONULL);
+    MONITORINFO info = {0};
+    info.cbSize = sizeof info;
+    RECT r;
+    UINT flags = SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE;
+    if (!monitor || !GetMonitorInfoW(monitor, &info) ||
+        !SetWindowPos(window, NULL, info.rcMonitor.left + 96, info.rcMonitor.top + 96,
+                      0, 0, flags) || !GetWindowRect(window, &r) ||
+        MonitorFromWindow(window, MONITOR_DEFAULTTONULL) != monitor ||
+        r.left < info.rcMonitor.left || r.top < info.rcMonitor.top ||
+        r.right > info.rcMonitor.right || r.bottom > info.rcMonitor.bottom) {
+        puts("placement failed");
+    } else {
+        RECT area = info.rcMonitor;
+        printf("%ld %ld %ld %ld %u %u\n", area.left, area.top, area.right, area.bottom,
+               GetDpiForWindow(window), dpi_changes);
     }
     fflush(stdout);
 }
@@ -77,6 +102,16 @@ static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
     case WM_APP + 2:
         resize_fixture(window, (UINT)w);
         break;
+    case WM_APP + 3:
+        place(window, w == 'L');
+        break;
+    case WM_DPICHANGED: {
+        ++dpi_changes;
+        const RECT *r = (const RECT *)l;
+        SetWindowPos(window, NULL, r->left, r->top, r->right - r->left, r->bottom - r->top,
+                     SWP_NOACTIVATE | SWP_NOZORDER);
+        break;
+    }
     case WM_COMMAND:
         if (LOWORD(w) == 101 && HIWORD(w) == BN_CLICKED) {
             ++attempts;
