@@ -31,6 +31,9 @@ pub fn await_change(
         if next.target != before.target || next.element_id != before.element_id {
             return Err(Status::TargetChanged);
         }
+        if next.revision != before.revision {
+            return Err(Status::StaleSnapshot);
+        }
         if !next.focused {
             return Err(Status::FocusLost);
         }
@@ -98,6 +101,19 @@ mod tests {
         assert_eq!(
             await_change(&r, later, |_| {}, || Err(Status::PermissionRequired)),
             Err(Status::PermissionRequired)
+        );
+        assert_eq!(
+            await_change(
+                &r,
+                later,
+                |_| {},
+                || Ok(Reading {
+                    revision: r.revision + 1,
+                    checked: !r.checked,
+                    ..r.clone()
+                })
+            ),
+            Err(Status::StaleSnapshot)
         );
         let mut other = r.clone();
         other.target.window = "reopened".into();

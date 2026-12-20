@@ -1,19 +1,40 @@
-# Synthetic guest acceptance (pending)
+# Foreground AX acceptance in an isolated guest
 
-Build only with `swiftc crates/macos/fixture/main.swift -o target/fixture`.
-The test host must be inside an explicitly approved, isolated, unlocked Apple
-Silicon guest. Supply a tracked child PID and a revocable guest, child and
-unlock predicate to `ax::Guest::session`. No CLI or MCP binding is provided.
-Grant view separately from the one foreground toggle. Do not authorize a
-process by its displayed name. Never grant permissions or select focus in code.
+Build on Apple Silicon from the workspace root. These commands only compile
+the two programs. No GUI access is needed on the build machine.
 
-Observe the Settings window and its notifications checkbox. Use the returned
-snapshot for one action, then require both changed AX state and exactly one
-`settings on` line from the fixture. Other must remain off. Stop on uncertainty.
-Repeat from reset with Other focused, Settings replaced, AX revoked, a hung
-provider and expired snapshots. Require zero input for pre-dispatch failures.
-The view currently expects a direct checkbox child. Check the real tree in
-the guest before expanding the binding. 1×/2× tests cover preview math only.
+```sh
+moon run mcp-probe:smoke fixture-qa:verify
+mkdir -p build/qa
+swiftc -target arm64-apple-macosx14.2 crates/macos/fixture/main.swift -o build/qa/octo-fixture
+MACOSX_DEPLOYMENT_TARGET=14.2 cargo build --locked -p octo-macos --example guest
+cp target/debug/examples/guest build/qa/guest
+```
+
+Copy only this pair to a private directory in a clean, explicitly approved
+Apple Silicon macOS guest. Use the existing unlocked console. The runner
+requires a VirtualMac model and a logged-in console with no lock indication.
+Those checks cannot establish isolation or consent. Verify both separately.
+Never automate login or permission prompts. Do not share the host desktop,
+files, clipboard or credentials. Stop if the test app loses focus unexpectedly.
+
+* In a context without Accessibility access, run `./guest --expect-no-ax`.
+  Expect `PermissionRequired` and zero input.
+* In an already authorized context, `./guest --foreground-ax` launches a
+  synthetic AppKit child for each case. This explicitly approves reading
+  that fixture and pressing Notifications once in its Settings window.
+  The application explicitly requests foreground at launch. The adapter
+  never changes focus.
+  A pipe to the tracked child supplies independent counters and state.
+  Require one Settings action, zero Other actions, a new AX read and a
+  cached receipt on duplicate delivery. Stop on an uncertain result.
+
+The negative cases cover a wrong window, ambiguous ID, lost focus, disabled
+control, superseded snapshot, move, resize, replacement, withdrawal of guest
+authorization, session revocation and a three-second provider stall. Each
+must reject before input. The stall must fail in under two seconds. These
+are distinct from changing macOS privacy settings. The runner never changes
+those settings. No native CLI/MCP binding or background support is implied.
 
 ## One-frame observation, macOS 14.2 and newer
 

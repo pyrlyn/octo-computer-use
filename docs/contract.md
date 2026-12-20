@@ -90,7 +90,7 @@ and the newline, within that size. No file input, daemon or network listener.
 
 ### macOS guest prototype
 
-Pin the synthetic child, window and checkbox. A notification only triggers another read. No automatic focus change. Guest AX dispatch, live captures and focus preservation remain unverified. No background mode.
+Pin the synthetic child, window and checkbox. A notification only triggers another read. The adapter never changes focus. [PR #20](https://github.com/pyrlyn/octo-computer-use/pull/20) verified one foreground AX toggle and an independent child count on macOS 26.5.2 arm64. Moving or resizing a bound window or control invalidates the snapshot. The test app requests foreground once on launch. The adapter refuses focus loss. Capture is separate. No background mode.
 
 ### Scoped observation
 
