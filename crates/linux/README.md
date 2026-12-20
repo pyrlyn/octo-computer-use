@@ -74,6 +74,7 @@ guest packages used on Ubuntu 24.04.5.
 ```text
 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 python3-gst-1.0
 gstreamer1.0-plugins-base gstreamer1.0-pipewire mesa-vulkan-drivers
+libxcb-damage0-dev libxcb-present-dev
 ```
 
 Run each command separately. Leave the chooser untouched for the first two
@@ -109,6 +110,28 @@ pixmap binding and its preview crashed. For this profile only, KWin uses
 Mesa Zink with software Vulkan (lavapipe). The Vulkan device selector must
 stay off for KWin to avoid connecting to its own Wayland socket during startup.
 No render group or physical GPU is required.
+
+The software KWin seat also needs a frame clock. In the failing run the
+outer window stopped updating after its initial damage event. The GTK
+window was mapped but stopped committing frames even with no chooser.
+[KWin 5.27.11](https://github.com/KDE/kwin/blob/v5.27.11/src/backends/x11/windowed/x11_windowed_output.cpp#L262-L266)
+waits for X Present completion to finish a frame. The guest launcher
+checks that the only window on its private Xvfb display belongs to the
+KWin process it started. After output initialization, `kde-present.c`
+requests an X server timing notification for each batch of damage to
+that window. The helper neither reads pixels nor sends input. It runs
+only in the two KDE stream modes.
+
+Before contacting the ScreenCast portal, both Wayland profiles now
+require three GTK paints spanning two color changes. Without the timing
+helper this failed within the fixture deadline on the affected VM, before
+the chooser opened. In the fixed profile `--stream-timeout` has to reach
+Start and expire there. A stalled fixture fails this negative test too.
+
+The client logs the Start response and the opening of the restricted
+PipeWire remote separately. Treat the animated fixture, the chooser's
+internal preview and these milestones only as diagnostics. Acceptance
+requires the consumer's verified transitions and the final shutdown check.
 
 The probe requests one nonpersistent window. It rejects ambiguous or
 untyped results, restore tokens and invalid node IDs. It passes the portal

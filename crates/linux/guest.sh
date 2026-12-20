@@ -26,7 +26,7 @@ umask 077
 runtime=$(mktemp -d /tmp/octo-session-XXXXXXXX)
 cleanup() {
     # The document portal can briefly outlive its private session bus.
-    for i in {1..50}; do
+    for _ in {1..50}; do
         sleep .1
         if ! grep -Fq " $runtime/doc " /proc/self/mountinfo &&
            { [[ ! -e $runtime/doc ]] || rmdir "$runtime/doc" 2>/dev/null; }; then
@@ -64,7 +64,7 @@ trap 'jobs -p | xargs -r kill 2>/dev/null || true' EXIT
 start() { "$@" > /dev/null 2>&1 & }
 start_x() {
     Xvfb -displayfd 3 -screen 0 1440x960x24 -nolisten tcp 3>"$XDG_RUNTIME_DIR/display" >/dev/null 2>&1 &
-    for i in {1..50}; do [[ -s $XDG_RUNTIME_DIR/display ]] && break; sleep .1; done
+    for _ in {1..50}; do [[ -s $XDG_RUNTIME_DIR/display ]] && break; sleep .1; done
     read -r number < "$XDG_RUNTIME_DIR/display"
     export DISPLAY=:$number
     if [[ $OCTO_STREAM != no ]]; then
@@ -84,6 +84,8 @@ case "$XDG_CURRENT_DESKTOP" in
         if [[ $OCTO_STREAM != no ]]; then
             # KWin 5 needs EGL pixmap binding for the nested portal preview.
             # Use Mesa's software Vulkan driver only on the outer Xvfb seat.
+            cc -std=c11 -Wall -Wextra -Werror crates/linux/kde-present.c \
+                -o "$XDG_RUNTIME_DIR/kde-present" -lxcb-damage -lxcb-present -lxcb
             start_x
             icd=/usr/share/vulkan/icd.d/lvp_icd.json
             test -r "$icd"
@@ -91,6 +93,8 @@ case "$XDG_CURRENT_DESKTOP" in
             start env KWIN_COMPOSE=O2 NODEVICE_SELECT=1 VK_DRIVER_FILES="$icd" MESA_LOADER_DRIVER_OVERRIDE=zink \
                 GALLIUM_DRIVER=zink LIBGL_KOPPER_DRI2=true kwin_wayland --x11-display "$DISPLAY" \
                 --width 1280 --height 800 --socket "$WAYLAND_DISPLAY"
+            kwin_pid=$!
+            outer=$DISPLAY
             unset DISPLAY
         else
             start kwin_wayland --virtual --width 1280 --height 800 --socket "$WAYLAND_DISPLAY"
@@ -99,12 +103,24 @@ case "$XDG_CURRENT_DESKTOP" in
     Openbox) start_x; dbus-update-activation-environment DISPLAY ;;
 esac
 if [[ $XDG_SESSION_TYPE == wayland ]]; then
-    for i in {1..100}; do [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]] && break; sleep .1; done
+    for _ in {1..100}; do [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]] && break; sleep .1; done
     test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
     start pipewire
     start wireplumber
 fi
 sleep 2
+if [[ $XDG_CURRENT_DESKTOP == KDE && $OCTO_STREAM != no ]]; then
+    # Subscribe after KWin has initialized its output. Initial window
+    # creation and the first swap must not produce duplicate completions.
+    gdbus wait --session --timeout 5 org.kde.KWin
+    kill -0 "$kwin_pid"
+    clients=$(LC_ALL=C xprop -display "$outer" -root _NET_CLIENT_LIST)
+    [[ $clients != *,* && $clients =~ [[:space:]](0x[0-9a-f]+)$ ]]
+    output=${BASH_REMATCH[1]}
+    owner=$(LC_ALL=C xprop -display "$outer" -id "$output" _NET_WM_PID)
+    [[ $owner == "_NET_WM_PID(CARDINAL) = $kwin_pid" ]]
+    DISPLAY="$outer" "$XDG_RUNTIME_DIR/kde-present" "$output" &
+fi
 start /usr/libexec/xdg-desktop-portal
 gdbus wait --session --timeout 10 org.freedesktop.portal.Desktop
 if [[ $OCTO_STREAM != no ]]; then

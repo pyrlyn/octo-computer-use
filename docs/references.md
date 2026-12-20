@@ -68,12 +68,15 @@ use real portal backends. Live mode accepts only a single nonpersistent window.
 The GStreamer consumer uses the file descriptor from OpenPipeWireRemote and
 the node from Start. Only aggregate verification counts leave the consumer.
 The GTK and GStreamer test programs are original. The guest uses distribution
-packages for the renderers, portals and media stack.
+packages for the renderers, portals and media stack. The [KWin output
+implementation](https://github.com/KDE/kwin/blob/v5.27.11/src/backends/x11/windowed/x11_windowed_output.cpp#L262-L266)
+explains why the X11 seat needs Present completion events. The guest helper
+uses libxcb for timing on the private KWin output. No upstream source was copied.
 
 | Environment | Native evidence | Fallback |
 | --- | --- | --- |
 | GNOME Wayland | AT-SPI, portal timeout, manual window stream and client shutdown | None |
-| KDE Wayland | AT-SPI, portal timeout and local revocation | None |
+| KDE Wayland | AT-SPI, repaint check, portal timeout and local revocation | None |
 | X11 | AT-SPI, unsupported input, no ScreenCast in this profile | None |
 
 For [#7](https://github.com/pyrlyn/octo-computer-use/issues/7) the Gemini
