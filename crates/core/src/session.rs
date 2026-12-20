@@ -194,20 +194,6 @@ impl<A: Adapter> Engine<A> {
         }
     }
 
-    fn permitted(&self, input: bool) -> Result<(), Status> {
-        let p = &self.policy;
-        if p.denied || p.observe == Decision::Deny || (input && p.input == Decision::Deny) {
-            return Err(Status::Denied);
-        }
-        if !p.enabled {
-            return Err(Status::Disabled);
-        }
-        if p.observe != Decision::Allow || (input && p.input != Decision::Allow) {
-            return Err(Status::ApprovalRequired);
-        }
-        Ok(())
-    }
-
     fn session(&mut self, id: &str) -> Result<(), Status> {
         if self.policy.denied {
             return Err(Status::Denied);
@@ -226,7 +212,7 @@ impl<A: Adapter> Engine<A> {
         use Request::*;
         match &request {
             Open { target } => {
-                if let Err(s) = self.permitted(false) {
+                if let Err(s) = self.policy.permitted(false) {
                     return Reply::new(s);
                 }
                 if target != &self.target {
@@ -340,7 +326,7 @@ impl<A: Adapter> Engine<A> {
     }
 
     fn act(&mut self, id: &str, element: &str) -> Result<Reply, Status> {
-        self.permitted(true)?;
+        self.policy.permitted(true)?;
         let before = self.snapshot.take().ok_or(Status::StaleSnapshot)?;
         if before.id != id {
             return Err(Status::StaleSnapshot);
@@ -381,5 +367,21 @@ impl<A: Adapter> Engine<A> {
 impl<A: Adapter> Drop for Engine<A> {
     fn drop(&mut self) {
         self.revoke();
+    }
+}
+
+impl Policy {
+    pub fn permitted(&self, input: bool) -> Result<(), Status> {
+        let p = self;
+        if p.denied || p.observe == Decision::Deny || (input && p.input == Decision::Deny) {
+            return Err(Status::Denied);
+        }
+        if !p.enabled {
+            return Err(Status::Disabled);
+        }
+        if p.observe != Decision::Allow || (input && p.input != Decision::Allow) {
+            return Err(Status::ApprovalRequired);
+        }
+        Ok(())
     }
 }

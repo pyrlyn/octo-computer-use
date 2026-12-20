@@ -87,3 +87,7 @@ It reads the fixture's actual boolean and input counter separately from receipts
 
 Limit requests to 65536 bytes and keep MCP frames, including JSON-RPC overhead
 and the newline, within that size. No file input, daemon or network listener.
+
+### macOS guest prototype
+
+Pin the synthetic child, window and checkbox. A notification only triggers another read. No automatic focus change. Guest AX dispatch, live captures and focus preservation remain unverified. No background mode.

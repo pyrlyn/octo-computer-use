@@ -39,3 +39,9 @@ No Linux, Gemini, Open Computer Use, Cua or Screenpipe code is vendored here. Be
 [Claude Code permissions](https://code.claude.com/docs/en/permissions) informed
 the per-app opt-in and explicit denial precedence in #2. Octo owns both the
 policy and its tests. No shell hooks or external permission engine are used.
+
+[AXorcist NotificationWatcher](https://github.com/openclaw/AXorcist/blob/main/Sources/AXorcist/Core/NotificationWatcher.swift)
+informed scoped observer lifetime. Octo registers only the exact checkbox while
+waiting for readback and releases the observer even on failure. No watcher code
+copied. The guest prototype uses accessibility-sys 0.2 and Core Foundation
+bindings for the Apple API.
