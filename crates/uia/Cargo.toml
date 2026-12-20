@@ -8,3 +8,7 @@ publish = false
 octo-core = { path = "../core" }
 [target.'cfg(windows)'.dependencies]
 windows = {version="=0.62.2", features=["Win32_Foundation","Win32_System_Com","Win32_System_Ole","Win32_System_Variant","Win32_UI_Accessibility","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi"]}
+
+[target.'cfg(windows)'.dev-dependencies]
+octo-windows = { path = "../windows" }
+windows = { version = "=0.62.2", features = ["Win32_System_StationsAndDesktops"] }

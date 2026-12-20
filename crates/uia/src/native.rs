@@ -1,14 +1,14 @@
 //! One Windows guest fixture bound by its host. No coordinate or focus fallback.
-use super::{Worker, validate};
+use super::{Worker, changed, validate};
 use octo_core::session::*;
 use std::time::{Duration, Instant};
 use windows::Win32::{
-    Foundation::HWND,
+    Foundation::{HWND, RECT},
     System::{Com::*, Variant::VARIANT},
     UI::{
         Accessibility::*,
         HiDpi::GetDpiForWindow,
-        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
+        WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId},
     },
 };
 
@@ -20,12 +20,21 @@ impl Drop for Apartment {
     }
 }
 
+struct Binding {
+    root: IUIAutomationElement,
+    control: IUIAutomationElement,
+    frame: (u32, RECT),
+    bounds: RECT,
+    enabled: bool,
+    revision: u64,
+}
+
 struct Provider {
     uia: IUIAutomation2,
     hwnd: HWND,
     pid: u32,
     target: Target,
-    bound: Option<(IUIAutomationElement, IUIAutomationElement)>,
+    bound: Option<Binding>,
     active: Box<dyn Fn() -> bool>,
     _apartment: Apartment,
 }
@@ -81,7 +90,7 @@ pub fn session(
     Ok((Engine::new(worker, target.clone(), policy), target))
 }
 impl Provider {
-    fn fence(&self, d: Instant) -> Result<u64, Status> {
+    fn fence(&self, d: Instant) -> Result<(u32, RECT), Status> {
         if Instant::now() >= d {
             return Err(Status::TimedOut);
         }
@@ -102,14 +111,16 @@ impl Provider {
             if dpi == 0 {
                 return Err(Status::Unsupported);
             }
-            Ok(dpi.into())
+            let mut rect = RECT::default();
+            GetWindowRect(self.hwnd, &mut rect).map_err(status)?;
+            Ok((dpi, rect))
         }
     }
     fn inspect(
         &mut self,
         d: Instant,
     ) -> Result<(Reading, IUIAutomationTogglePattern, bool), Status> {
-        let dpi = self.fence(d)?;
+        let frame = self.fence(d)?;
         // SAFETY: UIA calls run on the owning apartment. No pointer crosses threads.
         unsafe {
             let root = self.uia.ElementFromHandle(self.hwnd).map_err(status)?;
@@ -129,15 +140,15 @@ impl Provider {
             {
                 return Err(Status::TargetChanged);
             }
-            if let Some((w, c)) = &self.bound
+            if let Some(previous) = &self.bound
                 && (!self
                     .uia
-                    .CompareElements(w, &root)
+                    .CompareElements(&previous.root, &root)
                     .map_err(status)?
                     .as_bool()
                     || !self
                         .uia
-                        .CompareElements(c, &control)
+                        .CompareElements(&previous.control, &control)
                         .map_err(status)?
                         .as_bool())
             {
@@ -151,14 +162,30 @@ impl Provider {
                 return Err(Status::Unsupported);
             }
             let enabled = control.CurrentIsEnabled().map_err(status)?.as_bool();
-            if self.fence(d)? != dpi {
+            let bounds = control.CurrentBoundingRectangle().map_err(status)?;
+            if self.fence(d)? != frame {
                 return Err(Status::StaleSnapshot);
             }
-            self.bound = Some((root, control));
+            let revision = self.bound.as_ref().map_or(1, |previous| {
+                previous.revision
+                    + u64::from(
+                        previous.frame != frame
+                            || previous.bounds != bounds
+                            || previous.enabled != enabled,
+                    )
+            });
+            self.bound = Some(Binding {
+                root,
+                control,
+                frame,
+                bounds,
+                enabled,
+                revision,
+            });
             Ok((
                 Reading {
                     target: self.target.clone(),
-                    revision: dpi,
+                    revision,
                     element_id: "101".into(),
                     focused: true,
                     checked: value == ToggleState_On,
@@ -186,9 +213,12 @@ impl Adapter for Provider {
             return Dispatch::Uncertain(status(e));
         }
         while Instant::now() < d {
-            match self.read(d) {
-                Ok(current) if current.checked != expected.checked => return Dispatch::Sent,
-                Ok(_) => std::thread::sleep(Duration::from_millis(15)),
+            match self
+                .inspect(d)
+                .and_then(|(r, _, enabled)| changed(expected, &r, enabled))
+            {
+                Ok(true) => return Dispatch::Sent,
+                Ok(false) => std::thread::sleep(Duration::from_millis(15)),
                 Err(s) => return Dispatch::Uncertain(s),
             }
         }

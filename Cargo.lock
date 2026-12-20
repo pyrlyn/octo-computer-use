@@ -598,6 +598,7 @@ name = "octo-uia"
 version = "0.0.0"
 dependencies = [
  "octo-core",
+ "octo-windows",
  "windows",
 ]
 
