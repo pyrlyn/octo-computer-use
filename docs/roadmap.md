@@ -6,7 +6,7 @@ This is the delivery queue, not a list of implemented features. Details and acce
 - [x] [#3 [API, CLI, MCP] Expose one contract through three transports](https://github.com/pyrlyn/octo-computer-use/issues/3) — Fixture results and typed errors match over all three entry points. One CLI JSON result, clean MCP stdout, no network listener by default.
 - [x] [#4 [macOS] Accessibility-first adapter in a synthetic guest](https://github.com/pyrlyn/octo-computer-use/issues/4) — On an unlocked authorized Apple Silicon guest, toggle a synthetic app control and verify the new state. Test lost focus, permission denial, and 1×/2× screenshots separately.
 - [ ] [#5 [Windows] UI Automation, deadlines and native window proof](https://github.com/pyrlyn/octo-computer-use/issues/5) — Verify the same UI outcome in Windows; a hung provider does not stop an independent target. Cover mixed DPI, negative origins, monitor gaps and blocked input.
-- [ ] [#6 [Linux] AT-SPI, per-session capabilities and Wayland/X11](https://github.com/pyrlyn/octo-computer-use/issues/6) — Separate native results for GNOME Wayland, KDE Wayland and X11; unsupported operations return explicit errors. Test fresh snapshot IDs, off-target rejection and text readback.
+- [x] [#6 [Linux] AT-SPI, per-session capabilities and Wayland/X11](https://github.com/pyrlyn/octo-computer-use/issues/6) — Separate native results for GNOME Wayland, KDE Wayland and X11; unsupported operations return explicit errors. Test fresh snapshot IDs, off-target rejection and text readback.
 - [x] [#7 [Browser] Isolated executor and semantic locators](https://github.com/pyrlyn/octo-computer-use/issues/7) — Use a local fixture in an isolated browser, observe/action/verify end state, and prove transient UI or target change invalidates older refs.
 - [x] [#8 [QA] Cross-platform fixture pack and verifiable action traces](https://github.com/pyrlyn/octo-computer-use/issues/8) — Report functional pass/deny/error rates, p50/p95 observation and action-to-verified-state, and artifact sizes. Test the same workload per transport with pass/skip split. Store no real-session traces.
 - [x] [#9 [Capture] On-demand scoped screenshots and optional local OCR](https://github.com/pyrlyn/octo-computer-use/issues/9) — Test OCR fallback on a synthetic fixture and refusal on missing capture permission. No persistence by default. No Screenpipe or Weylus code in this slice.
@@ -48,7 +48,7 @@ Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An 
 
 Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends.
 
-`moon run adapter-linux:test` covers GNOME/KDE/X11 classification, exact text, off-target refusal and reauthorization. No native session tested. Readiness requires host evidence. Portal start, capture and compositor-specific capability discovery remain pending.
+`moon run adapter-linux:test` covers GNOME/KDE/X11 classification, exact text, off-target refusal and reauthorization. [PR #23](https://github.com/pyrlyn/octo-computer-use/pull/23) verified [native guest profiles](../crates/linux/README.md) in nested GNOME Wayland, virtual KDE Wayland and Openbox X11. Fresh AT-SPI text and off-target refusal passed separately. Both Wayland profiles exercised ashpd session creation, close and renewal. No live stream, consent prompt or privileged input.
 
 ### Isolated browser fixture ([PR #17](https://github.com/pyrlyn/octo-computer-use/pull/17), #7)
 

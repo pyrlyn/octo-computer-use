@@ -10,4 +10,4 @@ Local desktop and browser automation for agents, with one behavior contract expo
 - [Feature references](docs/references.md)
 - [Agent skill](skills/octo-computer-use/SKILL.md)
 
-The separate [macOS guest example](crates/macos/README.md) verified a foreground Accessibility action and scoped 1×/2× captures against a synthetic app in an unlocked Apple Silicon VM. The CLI and MCP still use synthetic sessions only. The Windows and Linux prototypes await native guest verification. An [opt-in browser test](docs/monorepo.md#local-browser-test) exercises a local checkbox in a disposable browser context.
+The separate [macOS guest example](crates/macos/README.md) verified a foreground Accessibility action and scoped 1×/2× captures against a synthetic app in an unlocked Apple Silicon VM. The CLI and MCP still use synthetic sessions only. [Linux guest checks](crates/linux/README.md) cover AT-SPI and portal session lifetimes in three isolated desktop profiles. Native Windows UI Automation remains pending. An [opt-in browser test](docs/monorepo.md#local-browser-test) exercises a local checkbox in a disposable browser context.
