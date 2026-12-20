@@ -52,7 +52,7 @@ Bind one bus owner, exact active window and direct child. A Wayland grant requir
 
 [PR #29](https://github.com/pyrlyn/octo-computer-use/pull/29) adds an explicit guest-only check for [#27](https://github.com/pyrlyn/octo-computer-use/issues/27). Request one synthetic Wayland window with manual consent, verify changing frames through the portal socket and require shutdown after local revocation. Both Wayland profiles rejected unattended Start on timeout. See the [live results](../crates/linux/README.md#live-window-check) for each desktop. No physical input or persistent grants.
 
-[PR #30](https://github.com/pyrlyn/octo-computer-use/pull/30) restores frame completion on the private KWin 5 software display. A Wayland fixture must repaint across two color changes before Start. Test the stalled display separately from a chooser timeout. Require the portal response, authorized stream and shutdown for live acceptance.
+[PR #30](https://github.com/pyrlyn/octo-computer-use/pull/30) restores frame completion on the private KWin 5 software display. A Wayland fixture must repaint across two color changes before Start. The stalled-display check fails before Start. With the fix, manual selection on KDE returned a successful Start. Both GNOME and KDE delivered four matching frames with three color changes and stopped streaming after local revocation.
 
 ### Isolated browser fixture ([PR #17](https://github.com/pyrlyn/octo-computer-use/pull/17), #7)
 

@@ -76,7 +76,7 @@ uses libxcb for timing on the private KWin output. No upstream source was copied
 | Environment | Native evidence | Fallback |
 | --- | --- | --- |
 | GNOME Wayland | AT-SPI, portal timeout, manual window stream and client shutdown | None |
-| KDE Wayland | AT-SPI, repaint check, portal timeout and local revocation | None |
+| KDE Wayland | AT-SPI, repaint check, portal timeout, manual window stream and client shutdown | None |
 | X11 | AT-SPI, unsupported input, no ScreenCast in this profile | None |
 
 For [#7](https://github.com/pyrlyn/octo-computer-use/issues/7) the Gemini
