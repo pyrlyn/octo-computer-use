@@ -131,3 +131,33 @@ fn permission_is_separate_and_revocable() {
         Some(Status::StaleSnapshot)
     );
 }
+
+#[test]
+fn counter_inside_a_window_requires_intact_bounded_cells() {
+    for scale in [1, 2] {
+        let k = usize::from(scale);
+        let scope = Scope {
+            target: target(),
+            generation: 1,
+            width: 12 * u32::from(scale),
+            height: 8 * u32::from(scale),
+            scale,
+        };
+        let mut window = Pixels {
+            scope: scope.clone(),
+            grayscale: vec![77; 96 * k * k],
+        };
+        let glyphs = Counter::default().frame(&scope).unwrap();
+        for (y, line) in glyphs.grayscale.chunks_exact(8 * k).enumerate() {
+            let start = (k + y) * 12 * k + 2 * k;
+            window.grayscale[start..start + 8 * k].copy_from_slice(line);
+        }
+        assert!(matches!(window.counter([2,1],2), Some(Evidence::LocalOcr(v)) if v=="42"));
+        for bad in [[u32::MAX, 1], [1, u32::MAX], [3, 1], [2, 4]] {
+            assert!(window.counter(bad, 2).is_none());
+        }
+        assert!(window.counter([2, 1], 0).is_none());
+        window.grayscale.pop();
+        assert!(window.counter([2, 1], 2).is_none());
+    }
+}

@@ -250,3 +250,6 @@ pub fn acceptance() {
     );
     println!("PASS Settings off -> on, fresh AX true, Settings actions 1, Other actions 0");
 }
+
+#[cfg(feature = "guest-capture")]
+pub mod screen;

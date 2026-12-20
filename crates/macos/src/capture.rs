@@ -14,6 +14,16 @@ unsafe extern "C" {
     fn CGPreflightScreenCaptureAccess() -> bool;
 }
 
+/// Call before requesting even the window metadata from ScreenCaptureKit.
+pub fn preflight() -> Result<(), Status> {
+    // SAFETY: argument-free OS preflight, never requests a permission prompt.
+    if unsafe { CGPreflightScreenCaptureAccess() } {
+        Ok(())
+    } else {
+        Err(Status::PermissionRequired)
+    }
+}
+
 /// The guest host binds the window ID independently when launching the
 /// fixture. current_scope checks guest authorization, active session, focus,
 /// lifetime and current geometry. A revoked grant must return an error.
@@ -92,12 +102,7 @@ impl Window for Source<'_> {
         (self.selection.read_ax)()
     }
     fn capture_authorized(&self, _: &Scope) -> Result<(), Status> {
-        // SAFETY: argument-free OS preflight, never requests a permission prompt.
-        if unsafe { CGPreflightScreenCaptureAccess() } {
-            Ok(())
-        } else {
-            Err(Status::PermissionRequired)
-        }
+        preflight()
     }
     fn frame(&self, s: &Scope) -> Result<Pixels, Status> {
         let filter = SCContentFilter::create()
