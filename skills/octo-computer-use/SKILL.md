@@ -25,3 +25,9 @@ For synthetic QA only, [PR #11](https://github.com/pyrlyn/octo-computer-use/pull
 keeps a session in one process to prevent accidental grant renewal. Use the
 [v1 examples](../../docs/contract.md) after `moon run mcp-probe:smoke`.
 The fixture oracle and its checked value say nothing about a real desktop.
+
+To check all three interfaces run `moon run fixture-qa:verify` and inspect
+failed and skipped counts separately. The [offline viewer](../../tools/fixture-qa/README.md)
+in [PR #12](https://github.com/pyrlyn/octo-computer-use/pull/12) accepts only
+a fixed synthetic trace so reviewing a recorded step cannot replay input.
+Never send a real session to the viewer.
