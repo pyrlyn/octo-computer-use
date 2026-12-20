@@ -6,7 +6,7 @@ Rust owns the policy, platform adapters, and MCP. Kotlin/Native owns command rou
 | --- | --- | --- |
 | core | crates/core | Typed runtime capabilities, sessions and action semantics, without OS coupling. |
 | ffi | crates/ffi | Stable C boundary for native clients; it owns export types and memory rules, not business logic. |
-| adapter-windows | crates/windows | First portable geometry helper. The native Windows automation adapter is still a separate milestone. |
+| adapter-windows | crates/windows | Pure geometry helper. The [UIA guest](../crates/uia/README.md) tests it without coordinate dispatch. |
 | mcp | crates/mcp | Stdio discovery and opt-in synthetic sessions. |
 | cli | apps/cli | Kotlin/Native executable linked to the Rust static library through cinterop. |
 | terminal-ui | packages/terminal-ui | One interactive inspector implemented with Tessera, without loading it for JSON commands. |

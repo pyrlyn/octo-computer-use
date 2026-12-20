@@ -102,6 +102,9 @@ fn geometry() {
     let fresh = observe(&mut engine, &id);
     assert!(!fresh.checked);
     let mut sibling = Fixture::start("normal");
+    assert_eq!(size(&sibling.query(b'1')), (width, height));
+    let (mut second, second_id) = sibling.session(Decision::Deny);
+    assert!(!observe(&mut second, &second_id).checked);
     assert_eq!(
         engine.execute(action(&id, &fresh, "focus")).status,
         Status::FocusLost

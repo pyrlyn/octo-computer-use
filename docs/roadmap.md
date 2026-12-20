@@ -5,7 +5,7 @@ This is the delivery queue, not a list of implemented features. Details and acce
 - [x] [#2 [Core] Session model, action receipts and policy fixtures](https://github.com/pyrlyn/octo-computer-use/issues/2) — A deterministic fake adapter proves wrong target, focus loss, stale refs, denies, and unknown/not-applied outcomes independently.
 - [x] [#3 [API, CLI, MCP] Expose one contract through three transports](https://github.com/pyrlyn/octo-computer-use/issues/3) — Fixture results and typed errors match over all three entry points. One CLI JSON result, clean MCP stdout, no network listener by default.
 - [x] [#4 [macOS] Accessibility-first adapter in a synthetic guest](https://github.com/pyrlyn/octo-computer-use/issues/4) — On an unlocked authorized Apple Silicon guest, toggle a synthetic app control and verify the new state. Test lost focus, permission denial, and 1×/2× screenshots separately.
-- [ ] [#5 [Windows] UI Automation, deadlines and native window proof](https://github.com/pyrlyn/octo-computer-use/issues/5) — Verify the same UI outcome in Windows; a hung provider does not stop an independent target. Cover mixed DPI, negative origins, monitor gaps and blocked input.
+- [x] [#5 [Windows] UI Automation, deadlines and native window proof](https://github.com/pyrlyn/octo-computer-use/issues/5) — Verify the same UI outcome in Windows; a hung provider does not stop an independent target. Cover mixed DPI, negative origins, monitor gaps and blocked input.
 - [x] [#6 [Linux] AT-SPI, per-session capabilities and Wayland/X11](https://github.com/pyrlyn/octo-computer-use/issues/6) — Separate native results for GNOME Wayland, KDE Wayland and X11; unsupported operations return explicit errors. Test fresh snapshot IDs, off-target rejection and text readback.
 - [x] [#7 [Browser] Isolated executor and semantic locators](https://github.com/pyrlyn/octo-computer-use/issues/7) — Use a local fixture in an isolated browser, observe/action/verify end state, and prove transient UI or target change invalidates older refs.
 - [x] [#8 [QA] Cross-platform fixture pack and verifiable action traces](https://github.com/pyrlyn/octo-computer-use/issues/8) — Report functional pass/deny/error rates, p50/p95 observation and action-to-verified-state, and artifact sizes. Test the same workload per transport with pass/skip split. Store no real-session traces.
@@ -42,7 +42,7 @@ Read accessibility first. Require separate approval and OS permission before acq
 
 Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An uncertain toggle blocks further input for that session. Read state again.
 
-`moon run adapter-uia:test adapter-windows:test` covers stalled workers, blocked controls, DPI, gaps and negative origins. No native Windows guest result. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
+[PR #25](https://github.com/pyrlyn/octo-computer-use/pull/25) verified the [native Windows guest](../crates/uia/README.md) on x64. The test covered delayed readback, a real stalled window, wrong owner, lost focus, disabled input, mid-action resize and no retries after uncertainty. Win32 sized the fixture for 96 and 144 DPI. Negative origins and gaps use a synthetic layout. Test real mixed-monitor transitions before considering physical input. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
 
 ### Linux portal and AT-SPI prototype ([PR #16](https://github.com/pyrlyn/octo-computer-use/pull/16), #6)
 
