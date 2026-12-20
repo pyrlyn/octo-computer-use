@@ -24,6 +24,7 @@ static int interactive(void) {
 static UINT delay_ms = 120;
 static unsigned attempts;
 static int disabled;
+static int resize_on_toggle;
 
 static DWORD WINAPI commands(void *arg) {
     HWND window = (HWND)arg;
@@ -86,6 +87,7 @@ static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
         break;
     case WM_TIMER:
         KillTimer(window, 1);
+        if (resize_on_toggle) resize_fixture(window, 144);
         CheckDlgButton(window, 101, IsDlgButtonChecked(window, 101) == BST_CHECKED
                         ? BST_UNCHECKED : BST_CHECKED);
         puts(IsDlgButtonChecked(window, 101) == BST_CHECKED ? "on" : "off");
@@ -113,6 +115,7 @@ int main(int argc, char **argv) {
     if (argc != 2) return 5;
     if (!strcmp(argv[1], "late")) delay_ms = 2800;
     else if (!strcmp(argv[1], "disabled")) disabled = 1;
+    else if (!strcmp(argv[1], "resize")) resize_on_toggle = 1;
     else if (strcmp(argv[1], "normal")) return 5;
     WNDCLASSW wc = {0};
     wc.lpfnWndProc = events;

@@ -25,6 +25,7 @@ struct Binding {
     control: IUIAutomationElement,
     frame: (u32, RECT),
     bounds: RECT,
+    enabled: bool,
     revision: u64,
 }
 
@@ -166,13 +167,19 @@ impl Provider {
                 return Err(Status::StaleSnapshot);
             }
             let revision = self.bound.as_ref().map_or(1, |previous| {
-                previous.revision + u64::from(previous.frame != frame || previous.bounds != bounds)
+                previous.revision
+                    + u64::from(
+                        previous.frame != frame
+                            || previous.bounds != bounds
+                            || previous.enabled != enabled,
+                    )
             });
             self.bound = Some(Binding {
                 root,
                 control,
                 frame,
                 bounds,
+                enabled,
                 revision,
             });
             Ok((

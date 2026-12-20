@@ -41,6 +41,10 @@ fn toggle(mode: &str, status: Status, outcome: Outcome) {
     }
     assert!(start.elapsed() >= Duration::from_millis(100));
     assert_eq!(app.line(), "attempt");
+    if mode == "resize" {
+        let (width, height) = size(&app.line());
+        assert!(width > 350 && height > 180);
+    }
     assert_eq!(app.line(), "on");
     let after = observe(&mut engine, &id);
     assert!(after.checked);
@@ -95,8 +99,15 @@ fn geometry() {
     let stale = engine.execute(action(&id, &before, "resized"));
     assert_eq!(stale.status, Status::StaleSnapshot);
     assert_eq!(stale.outcome, Some(Outcome::NotApplied));
-    assert!(!observe(&mut engine, &id).checked);
+    let fresh = observe(&mut engine, &id);
+    assert!(!fresh.checked);
+    let mut sibling = Fixture::start("normal");
+    assert_eq!(
+        engine.execute(action(&id, &fresh, "focus")).status,
+        Status::FocusLost
+    );
     assert_eq!(app.query(b'?'), "0 0");
+    assert_eq!(sibling.query(b'?'), "0 0");
 
     // Synthetic output layout using the measured Win32 frames. Never dispatch coordinates.
     let primary = PixelRect {
@@ -124,7 +135,7 @@ fn geometry() {
     assert_eq!(map(-1, 39), None);
     assert_eq!(map(0, height), None);
     println!(
-        "wrong PID and stale geometry rejected, 96/144 DPI frames {width}x{height} and {wide}x{tall}, synthetic negative origin and gaps passed"
+        "wrong PID, lost focus and stale geometry rejected, 96/144 DPI frames {width}x{height} and {wide}x{tall}, synthetic negative origin and gaps passed"
     );
 }
 
@@ -133,5 +144,6 @@ pub fn run() {
     toggle("normal", Status::Ok, Outcome::Applied);
     toggle("disabled", Status::PermissionRequired, Outcome::NotApplied);
     toggle("late", Status::TimedOut, Outcome::Unknown);
+    toggle("resize", Status::StaleSnapshot, Outcome::Unknown);
     stalled();
 }

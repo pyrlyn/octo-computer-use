@@ -10,10 +10,14 @@ enum Job {
     Read(Instant, SyncSender<Result<Reading, Status>>),
     Toggle(Instant, Reading, SyncSender<Dispatch>),
 }
+enum Input {
+    Ready,
+    Verifying(Reading),
+    Uncertain,
+}
 pub struct Worker {
     send: Option<SyncSender<Job>>,
-    pending: Option<Reading>,
-    uncertain: bool,
+    input: Input,
 }
 impl Worker {
     pub fn start<A: Adapter + 'static>(
@@ -46,8 +50,7 @@ impl Worker {
         });
         Self {
             send: Some(send),
-            pending: None,
-            uncertain: false,
+            input: Input::Ready,
         }
     }
 }
@@ -68,18 +71,26 @@ impl Adapter for Worker {
                     .map_err(|_| Status::TimedOut)?
             });
         // This is the engine's independent read after the provider reported success.
-        if let Some(before) = self.pending.take() {
-            self.uncertain = true;
-            let current = result.as_ref().map_err(|s| *s)?;
-            if !changed(&before, current, true)? {
-                return Err(Status::Unverified);
-            }
-            self.uncertain = false;
+        if let Input::Verifying(before) = &self.input {
+            let verified = result.as_ref().map_err(|s| *s).and_then(|current| {
+                if Instant::now() >= d {
+                    return Err(Status::TimedOut);
+                }
+                changed(before, current, true)?
+                    .then_some(())
+                    .ok_or(Status::Unverified)
+            });
+            self.input = if verified.is_ok() {
+                Input::Ready
+            } else {
+                Input::Uncertain
+            };
+            verified?;
         }
         result
     }
     fn toggle(&mut self, r: &Reading, d: Instant) -> Dispatch {
-        if self.uncertain || self.pending.is_some() {
+        if !matches!(self.input, Input::Ready) {
             return Dispatch::Rejected(Status::Unverified);
         }
         let (tx, rx) = mpsc::sync_channel(1);
@@ -92,11 +103,11 @@ impl Adapter for Worker {
         let result = rx
             .recv_timeout(d.saturating_duration_since(Instant::now()))
             .unwrap_or(Dispatch::Uncertain(Status::TimedOut));
-        match result {
-            Dispatch::Sent => self.pending = Some(r.clone()),
-            Dispatch::Uncertain(_) => self.uncertain = true,
-            Dispatch::Rejected(_) => {}
-        }
+        self.input = match result {
+            Dispatch::Sent => Input::Verifying(r.clone()),
+            Dispatch::Uncertain(_) => Input::Uncertain,
+            Dispatch::Rejected(_) => Input::Ready,
+        };
         result
     }
 }
