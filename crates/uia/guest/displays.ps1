@@ -29,8 +29,4 @@ try {
 Start-Sleep -Seconds 4
 Get-PnpDevice -Class Display -PresentOnly | Select-Object Status,FriendlyName
 .\displays.exe
-if ($LASTEXITCODE) {
-    DisplaySwitch.exe /extend
-    Start-Sleep -Seconds 5
-    .\displays.exe
-}
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
