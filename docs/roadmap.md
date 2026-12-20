@@ -30,7 +30,7 @@ Run `moon run adapter-macos:test core:test` for deadline, state and 1×/2× mapp
 
 Read accessibility first. Require separate approval and OS permission before acquiring one window frame and recheck access before returning it. Keep pixels, local OCR and accessibility evidence distinct.
 
-`moon run adapter-capture:test` covers synthetic 1×/2× digits, uncertain pixels and revocation. OCR supports a fixed 3×5 counter font only. No OS capture provider, recording, persistence or input authorization.
+`moon run adapter-capture:test` covers synthetic 1×/2× digits, uncertain pixels and revocation. OCR supports a fixed 3×5 counter font only. No recording, persistence or input authorization.
 
 ### Windows UI Automation ([PR #15](https://github.com/pyrlyn/octo-computer-use/pull/15), #5)
 
@@ -49,3 +49,9 @@ Bind one bus owner, exact active window and direct child. A Wayland grant requir
 Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter.
 
 Run `moon run adapter-browser:isolated` explicitly with macOS Chrome or Linux Chromium. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback.
+
+### Optional ScreenCaptureKit provider ([PR #18](https://github.com/pyrlyn/octo-computer-use/pull/18), #9)
+
+The guest host must supply one previously approved synthetic window with matching PID, identity, dimensions and lifetime. Capture one frame only after AX fallback and a separate capture grant.
+
+`moon run adapter-macos:capture-test adapter-capture:test` compiles the feature and checks simulated refusals and 1×/2× geometry on macOS. The default build leaves this feature off. No guest capture verified.

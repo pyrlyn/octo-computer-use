@@ -10,3 +10,23 @@ octo-core = { path = "../core" }
 accessibility-sys = "=0.2.0"
 core-foundation = "=0.10.1"
 core-foundation-sys = "=0.8.7"
+
+[target.'cfg(target_os = "macos")'.dependencies.screencapturekit]
+version = "=12.0.2"
+features = ["async", "macos_14_2"]
+optional = true
+
+[dependencies.octo-capture]
+path = "../capture"
+optional = true
+
+[dependencies.futures-lite]
+version = "2"
+optional = true
+
+[dependencies.async-io]
+version = "2"
+optional = true
+
+[features]
+guest-capture = ["dep:octo-capture", "dep:screencapturekit", "dep:async-io", "dep:futures-lite"]
