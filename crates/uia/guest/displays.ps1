@@ -12,7 +12,7 @@ if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '9238068c6288e05445381e7b
 if (Test-Path $dir) { throw 'A clean VM is required' }
 Expand-Archive $archive $dir
 $catalog = Get-AuthenticodeSignature "$dir\MttVDD.cat"
-if ($catalog.Status -ne 'Valid' -or $catalog.SignerCertificate.Subject -notmatch 'CN=Microsoft Windows Hardware Compatibility Publisher,') {
+if ($catalog.Status -ne 'Valid' -or $catalog.SignerCertificate.Subject -notmatch '^CN=SignPath Foundation, O=SignPath Foundation,') {
     throw "Invalid catalog signature $($catalog.Status) $($catalog.SignerCertificate.Subject)"
 }
 [xml]$settings = Get-Content -Raw "$dir\vdd_settings.xml"
