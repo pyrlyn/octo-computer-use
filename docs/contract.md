@@ -39,3 +39,29 @@ The MCP bootstrap accepts newline-terminated frames up to 65536 bytes including
 the delimiter. Framing errors terminate on stderr. The probe compares the two
 MCP result representations with the linked C and Kotlin outputs so a successful
 handshake alone cannot pass the smoke test.
+
+## Session envelope v1
+
+The Rust API in [PR #10](https://github.com/pyrlyn/octo-computer-use/pull/10)
+implements a narrower versioned subset of the v0 proposal. A host creates one
+engine per exclusive target and grants observation and input separately. Requests
+cannot set policy. Window identity includes its lifetime. Each line below is
+one request with placeholders for opaque values from previous replies.
+
+```jsonl
+{"version":1,"request":{"op":"open","target":{"app":"octo.fixture","window":"settings"}}}
+{"version":1,"request":{"op":"observe","session_id":"S"}}
+{"version":1,"request":{"op":"act","session_id":"S","snapshot_id":"F","element_id":"notifications","request_id":"r1"}}
+{"version":1,"request":{"op":"close","session_id":"S"}}
+```
+
+Replies carry lower snake case `status`, optionally `session_id`, `observation`
+(snapshot_id, element_id and checked), or `request_id` and `outcome`. A session
+lasts up to five minutes (fixture 60 seconds). Retain at most 256 action receipts
+in memory, refuse overflow and discard on revocation, close or drop. The host
+must issue a new grant after revocation. A missing input grant returns
+`approval_required`, explicit refusal returns `denied`, OS refusal returns
+`permission_required`. Actions consume observations. After an unknown outcome
+read again. Matching request IDs within an active session return cached results.
+Adapters must honor per-call deadlines and recheck identity immediately before
+dispatch. A blocking provider needs its own isolation.

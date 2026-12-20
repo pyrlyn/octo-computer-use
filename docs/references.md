@@ -35,3 +35,7 @@ No Linux, Gemini, Open Computer Use, Cua or Screenpipe code is vendored here. Be
 | [RobotGo](https://github.com/go-vgo/robotgo) | All native adapters: separately declare tested input/capture features, account for X11 vs. Wayland, and reject unsupported capabilities. | No Go runtime, global hooks or privileged fallback. |
 | [Weylus](https://github.com/H-M-H/Weylus) | Linux/optional remote QA: selected-window capture and coordinate mapping as design references. | No agent-to-desktop remote streaming in M0/M1; no AGPL source imported. |
 | [Fara](https://github.com/microsoft/fara) | Browser/QA: a per-step action/observation trace with a separate end-state verdict for replayable synthetic scenarios. | No model dependency, downloaded real trajectories, or continuous recording. |
+
+[Claude Code permissions](https://code.claude.com/docs/en/permissions) informed
+the per-app opt-in and explicit denial precedence in #2. Octo owns both the
+policy and its tests. No shell hooks or external permission engine are used.

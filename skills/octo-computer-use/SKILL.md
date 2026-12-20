@@ -15,3 +15,8 @@ The bootstrap exposes read-only capability reporting. An empty adapter list with
 6. Close the session. Report the observed outcome, any action with uncertain state, and any next step that requires the user.
 
 Example: in an authorized test settings window, read the exact current toggle, activate that control once, then reread its value in the same window. Finding the control or dispatching the click is not completion.
+
+[Session policy](https://github.com/pyrlyn/octo-computer-use/pull/10) binds a
+host grant to one target. Run `moon run core:test` for the fake adapter. Its
+toggle is synthetic. Treat `approval_required` as a stop, even when observation
+succeeded. Reusing an action ID only reads its cached receipt.
