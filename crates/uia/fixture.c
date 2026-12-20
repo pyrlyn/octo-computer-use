@@ -5,6 +5,21 @@
 #endif
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
+
+static int interactive(void) {
+    DWORD session;
+    if (!ProcessIdToSessionId(GetCurrentProcessId(), &session) ||
+        !session || session != WTSGetActiveConsoleSessionId()) return 0;
+    HDESK desktop = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+    if (!desktop) return 0;
+    WCHAR name[64] = {0};
+    DWORD size;
+    int result = GetUserObjectInformationW(desktop, UOI_NAME, name, sizeof name, &size)
+                 && lstrcmpiW(name, L"Default") == 0;
+    CloseDesktop(desktop);
+    return result;
+}
 
 static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
     switch (msg) {
@@ -35,8 +50,17 @@ static LRESULT CALLBACK events(HWND window, UINT msg, WPARAM w, LPARAM l) {
     }
     return 0;
 }
-int main(void) {
-    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+int main(int argc, char **argv) {
+    if (!interactive()) {
+        fputs("No unlocked console desktop\n", stderr);
+        return 3;
+    }
+    if (!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return 4;
+    if (argc == 2 && !strcmp(argv[1], "--desktop")) {
+        printf("Default input desktop, monitors=%d, system DPI=%u\n",
+               GetSystemMetrics(SM_CMONITORS), GetDpiForSystem());
+        return 0;
+    }
     WNDCLASSW wc = {0};
     wc.lpfnWndProc = events;
     wc.hInstance = GetModuleHandleW(NULL);
