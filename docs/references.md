@@ -52,3 +52,21 @@ attempt marker and the eventual checked state independently of the Rust
 pattern reader. Require one attempt and changed state under the exact child
 window. Run a second fixture separately and withhold authorization on target
 replacement. No .NET code or runtime imported.
+
+### Linux portal evaluation
+
+[ashpd 0.14.3 Session](https://docs.rs/ashpd/0.14.3/ashpd/desktop/struct.Session.html)
+provides a typed stream for [portal closure](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Session.html).
+The Linux-only dependency uses the async-io runtime and RemoteDesktop and
+ScreenCast interfaces. The host must subscribe before enabling a Wayland
+grant, drive the watcher independently and bind fresh uncached AT-SPI proxies.
+Subscription failure, watcher loss or closure terminates the grant. Require a
+new user-authorized session after revocation. The host owns portal creation,
+start response validation and invalidation on child or bus replacement.
+No request to a real portal is part of the test suite.
+
+| Environment | Native evidence | Fallback |
+| --- | --- | --- |
+| GNOME Wayland | Pending guest grant, text, close and revocation | None |
+| KDE Wayland | Pending independent portal and AT-SPI tests | None |
+| X11 | Pending native target and input verification | None |
