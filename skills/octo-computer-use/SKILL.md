@@ -43,3 +43,8 @@ Never send a real session to the viewer.
 [Isolated browser fixture](https://github.com/pyrlyn/octo-computer-use/pull/17) — Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Run `moon run adapter-browser:isolated` explicitly with macOS Chrome or Linux Chromium. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback.
 
 [Optional ScreenCaptureKit provider](https://github.com/pyrlyn/octo-computer-use/pull/18) — The guest host must supply one previously approved synthetic window with matching PID, identity, dimensions and lifetime. Capture one frame only after AX fallback and a separate capture grant. `moon run adapter-macos:capture-test adapter-capture:test` compiles the feature and checks simulated refusals and 1×/2× geometry on macOS. The default build leaves this feature off. No guest capture verified.
+
+[PR #19](https://github.com/pyrlyn/octo-computer-use/pull/19) orders the
+shared Kotlin build to avoid two writers to cinterop output. Use one
+`moon run mcp-probe:smoke fixture-qa:verify` invocation on macOS. It verifies
+synthetic receipts and the C/CLI/MCP boundary. It grants no desktop access.
