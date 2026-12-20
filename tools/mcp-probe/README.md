@@ -10,7 +10,7 @@ From the repository root:
 ```sh
 cargo build --locked -p octo-mcp
 python3 tools/mcp-probe/probe.py
-octo doctor --json | python3 tools/mcp-probe/probe.py --expect-stdin
+apps/cli/build/bin/host/debugExecutable/octo.kexe doctor --json | python3 tools/mcp-probe/probe.py --expect-stdin
 ```
 
 Build without overriding Cargo's target directory for this command. With
@@ -20,3 +20,8 @@ shutdown failures exit nonzero. Child diagnostics are not copied into stdout.
 
 The unit tests run synthetic servers via the internal test API; production CLI
 arguments cannot select those executables. Run them with `moon run mcp-probe:test`.
+
+On macOS/Linux, `moon run mcp-probe:smoke` builds the CLI and MCP server and
+checks both the linked C example and the CLI against real MCP stdio. The timeout
+covers stdin through the final response. Shutdown has a separate bounded grace
+period. Trailing output and disagreement between text and structured JSON fail.

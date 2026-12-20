@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import queue
 import subprocess
 import sys
@@ -41,10 +42,10 @@ def _reader(stream, messages):
             try:
                 if not push(json.loads(line.decode("utf-8"))):
                     return
-            except (UnicodeError, ValueError):
+            except (ValueError, RecursionError):
                 push(ProbeError("invalid UTF-8 JSON on MCP stdout"))
                 return
-        push(ProbeError("MCP process closed stdout"))
+        push(None)
     except OSError:
         push(ProbeError("could not read MCP stdout"))
 
@@ -69,13 +70,15 @@ def _request(proc, messages, method, params, ident, deadline):
             response = messages.get(timeout=remaining)
         except queue.Empty as exc:
             raise ProbeError(f"timeout waiting for {method}") from exc
+        if response is None:
+            raise ProbeError("MCP process closed stdout")
         if isinstance(response, ProbeError):
             raise response
         if not isinstance(response, dict) or response.get("jsonrpc") != "2.0":
             raise ProbeError(f"invalid JSON-RPC message at {method}")
         # A server may emit notifications. This probe exposes no client
         # capabilities and declines unexpected server requests or responses.
-        if "method" in response and "id" not in response:
+        if isinstance(response.get("method"), str) and not {"id","error","result"} & response.keys():
             continue
         if type(response.get("id")) is not int or response["id"] != ident:
             raise ProbeError(f"unexpected JSON-RPC message at {method}")
@@ -116,6 +119,17 @@ def _capabilities(result, expected):
         or type(value.get("live_input")) is not bool
     ):
         raise ProbeError("invalid Octo capability fields")
+    content = result.get("content")
+    if not (isinstance(content, list) and len(content) == 1
+            and isinstance(content[0], dict) and content[0].get("type") == "text"
+            and isinstance(content[0].get("text"), str)):
+        raise ProbeError("expected one MCP text result")
+    try:
+        plain = json.loads(content[0]["text"])
+    except (ValueError, RecursionError) as exc:
+        raise ProbeError("invalid MCP text JSON") from exc
+    if json.dumps(plain, sort_keys=True) != json.dumps(value, sort_keys=True):
+        raise ProbeError("MCP text and structuredContent differ")
     if expected is not None and json.dumps(value, sort_keys=True) != json.dumps(
         expected, sort_keys=True
     ):
@@ -125,7 +139,7 @@ def _capabilities(result, expected):
 
 def run_probe(command, timeout, expected=None):
     if not command:
-        raise ProbeError("provide the local MCP process after --")
+        raise ProbeError("missing workspace MCP process")
     deadline = time.monotonic() + timeout
     try:
         proc = subprocess.Popen(
@@ -167,8 +181,11 @@ def run_probe(command, timeout, expected=None):
             }, 3), expected)
         finally:
             exit_code = _shutdown(proc)
+        reader.join(timeout=0.5)
     if exit_code != 0:
         raise ProbeError("MCP process did not exit cleanly after stdin closed")
+    if reader.is_alive() or messages.empty() or messages.get_nowait() is not None:
+        raise ProbeError("unexpected trailing MCP stdout")
     return value
 
 
@@ -184,11 +201,33 @@ def _workspace_server():
     return [str(resolved)]
 
 
-def _read_expected(stream):
-    raw = stream.read(MAX_EXPECTED_BYTES + 1)
+def _read_expected(read, timeout):
+    # Use unbuffered reads so an open pipe cannot hold a Python stream lock
+    # during interpreter shutdown when the deadline expires.
+    result = queue.Queue(maxsize=1)
+
+    def collect():
+        raw = bytearray()
+        try:
+            while len(raw) <= MAX_EXPECTED_BYTES:
+                chunk = read(MAX_EXPECTED_BYTES + 1 - len(raw))
+                if not chunk:
+                    break
+                raw.extend(chunk)
+            result.put(raw)
+        except OSError as exc:
+            result.put(exc)
+
+    threading.Thread(target=collect, daemon=True).start()
+    try:
+        raw = result.get(timeout=timeout)
+    except queue.Empty as exc:
+        raise ProbeError("timeout waiting for expected JSON and EOF") from exc
+    if isinstance(raw, OSError):
+        raise raw
     if len(raw) > MAX_EXPECTED_BYTES:
         raise ProbeError("expected capabilities exceeded the input limit")
-    expected = json.loads(raw)
+    expected = json.loads(raw.decode("utf-8"))
     if not isinstance(expected, dict):
         raise ProbeError("expected capabilities must be a JSON object")
     return expected
@@ -202,9 +241,14 @@ def main(argv=None):
     if not 0 < opts.timeout <= 60:
         parser.error("--timeout must be greater than zero and at most 60 seconds")
     try:
-        expected = _read_expected(sys.stdin.buffer) if opts.expect_stdin else None
-        result = run_probe(_workspace_server(), opts.timeout, expected)
-    except (ProbeError, OSError, ValueError) as exc:
+        deadline = time.monotonic() + opts.timeout
+        expected = _read_expected(lambda n: os.read(0, n), opts.timeout) if opts.expect_stdin else None
+        command = _workspace_server()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProbeError("timeout before MCP launch")
+        result = run_probe(command, remaining, expected)
+    except (ProbeError, OSError, ValueError, RecursionError) as exc:
         print(f"probe: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))

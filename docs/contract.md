@@ -28,3 +28,14 @@ All transports share the same policy decisions. Session IDs are opaque. Multiple
 A key session invariant: a snapshot is scoped to that session's specific target and generation. A coordinate carries its reference space from the observed window snapshot. A replacement window or unexpected focus invalidates it. MAC/Windows/Linux permission differences appear as capabilities or typed errors, not silent fallback.
 
 Return a receipt with an outcome: `applied`, `not_applied`, or `unknown`. Return the resulting observation if one is available. Representative codes are `STALE_SNAPSHOT`, `TARGET_CHANGED`, `FOCUS_LOST`, `PERMISSION_REQUIRED`, `APPROVAL_REQUIRED`, `UNSUPPORTED`, `TIMED_OUT` and `SESSION_EXPIRED`. A repeated request ID in the same session must return the stored outcome, not replay input; reuse with a different payload fails. Observe again before deciding what to do after an unknown outcome.
+
+## Bootstrap checks ([PR #1](https://github.com/pyrlyn/octo-computer-use/pull/1))
+
+ABI 1 returns borrowed static UTF-8. The CLI checks the version before dereferencing,
+reports `ABI_MISMATCH` or `ABI_CONTRACT_VIOLATION` on a null result (exit 1),
+and rejects invalid arguments (exit 2). Inspect requires a Tessera build (exit 3
+otherwise). Export sizes require a snapshot and each dimension in 1..512.
+The MCP bootstrap accepts newline-terminated frames up to 65536 bytes including
+the delimiter. Framing errors terminate on stderr. The probe compares the two
+MCP result representations with the linked C and Kotlin outputs so a successful
+handshake alone cannot pass the smoke test.

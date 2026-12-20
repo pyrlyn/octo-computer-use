@@ -20,24 +20,32 @@ fn error(id: Value, code: i32, message: &str) -> Value {
 
 fn handle(msg: Value, phase: &mut Phase) -> Option<Value> {
     let id = msg.get("id").cloned().unwrap_or(Value::Null);
+    if !(id.is_null() || id.is_i64() || id.is_u64() || id.is_string()) {
+        return Some(error(Value::Null, -32600, "Invalid Request"));
+    }
     if msg["jsonrpc"] != "2.0" || !msg["method"].is_string() {
         return Some(error(id, -32600, "Invalid Request"));
     }
     let method = msg["method"].as_str()?;
+    let valid_params = msg.get("params").is_none_or(Value::is_object);
     if msg.get("id").is_none() {
-        if *phase == Phase::Negotiated && method == "notifications/initialized" {
+        if valid_params && *phase == Phase::Negotiated && method == "notifications/initialized" {
             *phase = Phase::Ready;
         }
         return None;
     }
-    if !(id.is_i64() || id.is_u64() || id.is_string()) {
+    if id.is_null() {
         return Some(error(Value::Null, -32600, "Invalid Request"));
+    }
+    if !valid_params {
+        return Some(error(id, -32602, "Expected named parameters"));
     }
     let payload = match method {
         "ping" => json!({}),
         "initialize" if *phase == Phase::New => {
             if !msg["params"]["protocolVersion"].is_string()
-                || !msg["params"]["clientInfo"].is_object()
+                || !msg["params"]["clientInfo"]["name"].is_string()
+                || !msg["params"]["clientInfo"]["version"].is_string()
                 || !msg["params"]["capabilities"].is_object()
             {
                 return Some(error(id, -32602, "Invalid initialize parameters"));
@@ -108,6 +116,25 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn malformed_messages_cannot_advance_initialization() {
+        let mut state = Phase::New;
+        let malformed = json!({"jsonrpc":"2.0","id":2,"method":"initialize","params":{
+            "protocolVersion":VERSION,"clientInfo":{},"capabilities":{}
+        }});
+        assert_eq!(
+            handle(malformed, &mut state).unwrap()["error"]["code"],
+            -32602
+        );
+        assert!(state == Phase::New);
+        state = Phase::Negotiated;
+        let bad = json!({"jsonrpc":"2.0","method":"notifications/initialized","params":[]});
+        assert!(handle(bad, &mut state).is_none());
+        assert!(state == Phase::Negotiated);
+        let invalid = json!({"jsonrpc":"1.0","id":{"nested":1}});
+        assert!(handle(invalid, &mut state).unwrap()["id"].is_null());
+    }
 
     #[test]
     fn tools_require_initialized_and_reject_unknown_calls() {

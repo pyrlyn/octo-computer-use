@@ -19,6 +19,7 @@ Use the Rust, JDK, Gradle and Moon versions in the root mise manifest. Keep an o
 ```sh
 moon run ffi:test mcp:test mcp-probe:test
 moon run cli:smoke
+moon run mcp-probe:smoke  # macOS or Linux
 ```
 
 The C ABI is documented in [octo.h](../crates/ffi/include/octo.h). The bootstrap exposes only ABI version and a borrowed immutable JSON capabilities string. No arbitrary process execution, global input, or network listener is exposed. The real MCP probe compares its output against the C example or CLI's JSON receipt (see [probe instructions](../tools/mcp-probe/README.md)).
