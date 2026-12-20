@@ -1,0 +1,13 @@
+tasks:
+  test:
+    command: 'cargo test --locked -p octo-browser'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+  isolated:
+    command: 'cargo test --locked -p octo-browser --lib tests::isolated_checkbox -- --ignored --exact'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false

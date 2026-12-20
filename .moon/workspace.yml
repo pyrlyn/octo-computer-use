@@ -11,3 +11,4 @@ projects:
   adapter-capture: crates/capture
   adapter-uia: crates/uia
   adapter-linux: crates/linux
+  adapter-browser: crates/browser

@@ -103,3 +103,7 @@ Bind one foreground HWND, PID, DPI and checkbox pattern per provider worker. An 
 ### Linux portal and AT-SPI prototype
 
 Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends. No native session tested. Readiness requires host evidence. Portal start, capture and compositor-specific capability discovery remain pending.
+
+### Isolated browser fixture
+
+Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback.

@@ -1,0 +1,12 @@
+[package]
+name = "octo-browser"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+octo-core = { path = "../core" }
+serde_json = "=1.0.149"
+
+command-fds = "=0.3.4"
+tempfile = "=3.27.0"
