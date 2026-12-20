@@ -39,8 +39,10 @@ static int install(void) {
 int main(int argc, char **argv) {
     if (!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return 4;
     if (argc == 2 && !strcmp(argv[1], "--install")) {
-        const char *runner = getenv("RUNNER_ENVIRONMENT");
-        if (!runner || strcmp(runner, "github-hosted") || GetSystemMetrics(SM_CMONITORS) != 1) return 5;
+        WCHAR runner[32] = {0};
+        DWORD n = GetEnvironmentVariableW(L"RUNNER_ENVIRONMENT", runner, ARRAYSIZE(runner));
+        if (!n || n >= ARRAYSIZE(runner) || wcscmp(runner, L"github-hosted")
+                || GetSystemMetrics(SM_CMONITORS) != 1) return 5;
         return install();
     }
     if (!EnumDisplayMonitors(NULL, NULL, show, 0)) return 6;
