@@ -26,7 +26,7 @@ From a guest text shell at the workspace root run
 ```sh
 cargo test --locked -p octo-linux
 cargo clippy --locked -p octo-linux --all-targets -- -D warnings
-cargo build --locked -p octo-linux --example guest
+cargo build --locked -p octo-linux --example linux_guest
 bash crates/linux/guest.sh --approved-guest gnome
 bash crates/linux/guest.sh --approved-guest kde
 bash crates/linux/guest.sh --approved-guest x11

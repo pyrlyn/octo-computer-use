@@ -9,7 +9,7 @@ if [[ $# != 2 || $1 != --approved-guest || $EUID == 0 ||
 fi
 /usr/bin/systemd-detect-virt --vm --quiet
 cd "$(dirname "$0")/../.."
-test -x target/debug/examples/guest
+test -x target/debug/examples/linux_guest
 umask 077
 runtime=$(mktemp -d /tmp/octo-session-XXXXXXXX)
 cleanup() {
@@ -79,5 +79,5 @@ fi
 sleep 2
 start /usr/libexec/xdg-desktop-portal
 gdbus wait --session --timeout 10 org.freedesktop.portal.Desktop
-timeout -k 2 35 target/debug/examples/guest --approved-guest
+timeout -k 2 35 target/debug/examples/linux_guest --approved-guest
 SESSION
