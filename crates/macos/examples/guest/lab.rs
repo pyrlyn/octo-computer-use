@@ -80,6 +80,7 @@ impl Fixture {
             .unwrap()
             .with_file_name("octo-fixture");
         let mut child = Command::new(path)
+            .arg("--foreground")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()

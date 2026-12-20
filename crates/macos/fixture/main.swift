@@ -27,6 +27,9 @@ final class Lab: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         addWindow("Other")
         addWindow("Settings")
+        // Only the explicit guest launcher requests foreground at startup.
+        // Neither the fixture nor the adapter restores focus after a loss.
+        DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
         DispatchQueue.global().async {
             while let command = readLine() {
                 DispatchQueue.main.async { self.handle(command) }
@@ -71,6 +74,7 @@ final class Lab: NSObject, NSApplicationDelegate {
     }
 }
 
+guard CommandLine.arguments.dropFirst() == ["--foreground"] else { exit(2) }
 let app = NSApplication.shared
 let lab = Lab()
 app.delegate = lab

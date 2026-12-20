@@ -22,9 +22,9 @@ numbers cover the local synthetic workload only.
 
 ### macOS guest prototype ([PR #13](https://github.com/pyrlyn/octo-computer-use/pull/13), #4)
 
-Pin the synthetic child, window and checkbox. A notification only triggers another read. No automatic focus change.
+Pin the synthetic child, window and checkbox. A notification only triggers another read. The adapter never changes focus.
 
-Run `moon run adapter-macos:test core:test` for deadline, state and 1×/2× mapping tests. Guest AX dispatch, live captures and focus preservation remain unverified. No background mode.
+Run `moon run adapter-macos:test core:test` for deadline, state and 1×/2× mapping tests. [PR #20](https://github.com/pyrlyn/octo-computer-use/pull/20) verified one foreground AX toggle and an independent child count on macOS 26.5.2 arm64. Moving or resizing a bound window or control invalidates the snapshot. The test app requests foreground once on launch. The adapter refuses focus loss. Capture is separate. No background mode.
 
 ### Scoped observation ([PR #14](https://github.com/pyrlyn/octo-computer-use/pull/14), #9)
 
