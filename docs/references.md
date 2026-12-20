@@ -70,3 +70,8 @@ No request to a real portal is part of the test suite.
 | GNOME Wayland | Pending guest grant, text, close and revocation | None |
 | KDE Wayland | Pending independent portal and AT-SPI tests | None |
 | X11 | Pending native target and input verification | None |
+
+For [#7](https://github.com/pyrlyn/octo-computer-use/issues/7) the Gemini
+preview informed the semantic observe/action/readback loop. The Rust adapter
+uses a private browser pipe with a compiled-in page. The event counter is the
+fixture's independent outcome check. No upstream browser code was copied.

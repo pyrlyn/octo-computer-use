@@ -55,3 +55,12 @@ dependency changes, not a workaround for a failed build.
 The [fixture-qa package](../tools/fixture-qa/README.md) measures the same
 workload through three transports. Run `moon run fixture-qa:test fixture-qa:verify`
 to check the viewer and the built binaries together.
+
+### Local browser test
+
+The optional `adapter-browser` native test starts the standard macOS Google
+Chrome binary or Linux `/usr/bin/chromium` in headless mode. No drivers or
+provider SDKs are required. Use `moon run adapter-browser:isolated` only for
+an authorized isolated fixture run. Check that the named test actually ran.
+The normal workspace suite skips this explicit opt-in. A new profile and
+context are created per test. The test asserts the profile is gone on close.

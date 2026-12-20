@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Octo fixture</title>
+<main>
+  <label><input type="checkbox" aria-label="Notifications"> Notifications</label>
+  <output>off</output>
+</main>
+<script>
+  const box = document.querySelector('input')
+  const output = document.querySelector('output')
+  let inputs = 0
+  box.addEventListener('change', () => {
+    inputs++
+    output.textContent = box.checked ? 'on' : 'off'
+  })
+  let generation = 1
+  new MutationObserver(() => generation++).observe(document.documentElement,
+    {childList: true, subtree: true, attributes: true})
+  function inspectFixture() {
+    const controls = document.querySelectorAll('input[type=checkbox][aria-label="Notifications"]')
+    if (controls.length !== 1 || controls[0] !== box || box.disabled ||
+        !box.checkVisibility() || document.querySelector('dialog[open]')) return null
+    return {checked: box.checked, generation}
+  }
+  function toggleFixture(version, checked) {
+    const current = inspectFixture()
+    if (!current || current.generation !== version || current.checked !== checked) return false
+    box.click()
+    return true
+  }
+</script>
