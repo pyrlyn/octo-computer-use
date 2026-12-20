@@ -2,7 +2,7 @@
 
 Local desktop and browser automation for agents, with one behavior contract exposed through a library API, CLI, and Model Context Protocol (MCP). No model provider required.
 
-**Status: bootstrap.** The first vertical slice reports capabilities through the Rust C ABI, Kotlin/Native CLI and Rust MCP server. It does not control a real desktop. See the [monorepo and build guide](docs/monorepo.md) for tested versus planned targets.
+**Status: synthetic sessions.** The [v1 fixture](docs/contract.md) supports observe, toggle and verify in one persistent process. The first vertical slice reports capabilities through the Rust C ABI, Kotlin/Native CLI and Rust MCP server. It does not control a real desktop. See the [monorepo and build guide](docs/monorepo.md) for tested versus planned targets.
 
 - [Architecture, feature scope and acceptance](docs/architecture.md)
 - [Implementation roadmap and issues](docs/roadmap.md)

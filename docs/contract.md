@@ -1,6 +1,6 @@
 # Proposed contract: v0
 
-The session and action names below are proposed. The bootstrap implements only capability discovery: C ABI: `octo_abi_version` and `octo_capabilities_json`; Kotlin CLI: `octo doctor --json`; MCP: `octo_capabilities`. The embeddable API uses the same operation inputs and response types as the CLI and MCP. MCP uses stdio per the [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); CLI stdout carries result JSON, and diagnostics go to stderr.
+The v0 table below remains a proposal. See the v1 synthetic subset below. Default discovery uses C ABI: `octo_abi_version` and `octo_capabilities_json`; Kotlin CLI: `octo doctor --json`; MCP: `octo_capabilities`. The embeddable API uses the same operation inputs and response types as the CLI and MCP. MCP uses stdio per the [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); CLI stdout carries result JSON, and diagnostics go to stderr.
 
 | API | CLI | MCP tool |
 | --- | --- | --- |
@@ -65,3 +65,25 @@ must issue a new grant after revocation. A missing input grant returns
 read again. Matching request IDs within an active session return cached results.
 Adapters must honor per-call deadlines and recheck identity immediately before
 dispatch. A blocking provider needs its own isolation.
+
+## Persistent synthetic transports ([PR #11](https://github.com/pyrlyn/octo-computer-use/pull/11))
+
+Use one process for a session. The fixture accepts only the v1 subset above.
+The host supplies `--fixture=approved` or one of `disabled`, `observe-only`,
+`denied`, `missing-permission`, `timeout`, `revoked` instead of approved.
+These are synthetic scenarios, never OS permissions. Only the in-memory lab
+implements the additional QA request `{"version":1,"request":{"op":"oracle"}}`.
+It reads the fixture's actual boolean and input counter separately from receipts.
+
+- Rust `fixture::Runtime::call` receives a single UTF-8 JSON request.
+- ABI 1 adds versioned fixture functions in [octo.h](../crates/ffi/include/octo.h).
+  Release the single-threaded handle once. Copy borrowed response bytes before
+  calling again or freeing it. The capability string retains static lifetime.
+- `octo session --json --fixture=approved` reads one request per line and
+  flushes one response. Omission defaults to disabled. EOF releases the handle.
+- `octo-mcp --fixture=approved` adds `octo_session` with the envelope as tool
+  arguments. Errors retain structuredContent and set isError. Without that
+  startup option the server exposes only octo_capabilities.
+
+Limit requests to 65536 bytes and keep MCP frames, including JSON-RPC overhead
+and the newline, within that size. No file input, daemon or network listener.

@@ -4,10 +4,10 @@ Rust owns the policy, platform adapters, and MCP. Kotlin/Native owns command rou
 
 | Moon project | Package | Why it exists |
 | --- | --- | --- |
-| core | crates/core | Typed runtime capabilities, later sessions and action semantics, without OS coupling. |
+| core | crates/core | Typed runtime capabilities, sessions and action semantics, without OS coupling. |
 | ffi | crates/ffi | Stable C boundary for native clients; it owns export types and memory rules, not business logic. |
 | adapter-windows | crates/windows | First portable geometry helper. The native Windows automation adapter is still a separate milestone. |
-| mcp | crates/mcp | Read-only stdio bridge for the first verified capability tool. |
+| mcp | crates/mcp | Stdio discovery and opt-in synthetic sessions. |
 | cli | apps/cli | Kotlin/Native executable linked to the Rust static library through cinterop. |
 | terminal-ui | packages/terminal-ui | One interactive inspector implemented with Tessera, without loading it for JSON commands. |
 | mcp-probe | tools/mcp-probe | Deterministic protocol client and synthetic fixtures; no LLM, no account or desktop actions. |
@@ -22,7 +22,7 @@ moon run cli:smoke
 moon run mcp-probe:smoke  # macOS or Linux
 ```
 
-The C ABI is documented in [octo.h](../crates/ffi/include/octo.h). The bootstrap exposes only ABI version and a borrowed immutable JSON capabilities string. No arbitrary process execution, global input, or network listener is exposed. The real MCP probe compares its output against the C example or CLI's JSON receipt (see [probe instructions](../tools/mcp-probe/README.md)).
+The C ABI is documented in [octo.h](../crates/ffi/include/octo.h). The ABI exposes a version, borrowed immutable capability JSON and a versioned synthetic fixture handle. No arbitrary process execution, global input, or network listener is exposed. The real MCP probe compares its output against the C example or CLI's JSON receipt (see [probe instructions](../tools/mcp-probe/README.md)).
 
 ### Tessera inspector
 

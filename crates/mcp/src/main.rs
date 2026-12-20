@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+use octo_core::fixture::Runtime;
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Read, Write};
 
@@ -18,7 +19,12 @@ fn error(id: Value, code: i32, message: &str) -> Value {
     json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})
 }
 
+#[cfg(test)]
 fn handle(msg: Value, phase: &mut Phase) -> Option<Value> {
+    respond(msg, phase, None)
+}
+
+fn respond(msg: Value, phase: &mut Phase, fixture: Option<&mut Runtime>) -> Option<Value> {
     let id = msg.get("id").cloned().unwrap_or(Value::Null);
     if !(id.is_null() || id.is_i64() || id.is_u64() || id.is_string()) {
         return Some(error(Value::Null, -32600, "Invalid Request"));
@@ -57,11 +63,37 @@ fn handle(msg: Value, phase: &mut Phase) -> Option<Value> {
             })
         }
         _ if *phase != Phase::Ready => return Some(error(id, -32000, "Not initialized")),
-        "tools/list" => json!({"tools":[{
-            "name":"octo_capabilities", "description":"Read the currently available Octo capabilities.",
-            "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
-            "annotations":{"readOnlyHint":true}
-        }]}),
+        "tools/list" => {
+            let mut tools = vec![json!({
+                "name":"octo_capabilities", "description":"Read the currently available Octo capabilities.",
+                "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
+                "annotations":{"readOnlyHint":true}
+            })];
+            if fixture.is_some() {
+                tools.push(json!({
+                    "name":"octo_session","description":"Synthetic fixture only. Open octo.fixture/settings, observe, toggle notifications once or close.",
+                    "inputSchema":{"type":"object","properties":{
+                        "version":{"const":1},
+                        "request":{"type":"object","properties":{
+                            "op":{"enum":["open","observe","act","close","oracle"]},
+                            "target":{"type":"object","properties":{"app":{"const":"octo.fixture"},"window":{"const":"settings"}}},
+                            "session_id":{"type":"string"},"snapshot_id":{"type":"string"},
+                            "element_id":{"type":"string"},"request_id":{"type":"string"}
+                        },"required":["op"],"additionalProperties":false}
+                    },"required":["version","request"],"additionalProperties":false}
+                }));
+            }
+            json!({"tools":tools})
+        }
+        "tools/call" if msg["params"]["name"] == "octo_session" && fixture.is_some() => {
+            let args = &msg["params"]["arguments"];
+            if !args.is_object() {
+                return Some(error(id, -32602, "Expected session envelope"));
+            }
+            let text = fixture?.call(args.to_string().as_bytes());
+            let result: Value = serde_json::from_str(&text).expect("fixture JSON");
+            json!({"isError":result["status"]!="ok","structuredContent":result,"content":[{"type":"text","text":text}]})
+        }
         "tools/call" => {
             let p = &msg["params"];
             if p["name"] != "octo_capabilities"
@@ -82,6 +114,14 @@ fn handle(msg: Value, phase: &mut Phase) -> Option<Value> {
 }
 
 fn main() -> io::Result<()> {
+    let mut options = std::env::args().skip(1);
+    let mut fixture = options
+        .next()
+        .map(|s| Runtime::start(&s).ok_or(io::ErrorKind::InvalidInput))
+        .transpose()?;
+    if options.next().is_some() {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     let mut bytes = Vec::new();
@@ -102,7 +142,7 @@ fn main() -> io::Result<()> {
             ));
         }
         let response = match serde_json::from_slice(&bytes) {
-            Ok(v) => handle(v, &mut phase),
+            Ok(v) => respond(v, &mut phase, fixture.as_mut()),
             Err(_) => Some(error(Value::Null, -32700, "Parse error")),
         };
         if let Some(v) = response {
@@ -172,5 +212,25 @@ mod tests {
         let evil =
             json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"native_input"}});
         assert_eq!(handle(evil, &mut state).unwrap()["error"]["code"], -32602);
+    }
+}
+
+#[cfg(test)]
+mod fixture_tests {
+    use super::*;
+    #[test]
+    fn only_host_can_enable_fixture() {
+        let mut state = Phase::Ready;
+        let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+            "name":"octo_session","arguments":{"version":1,"request":{"op":"open",
+            "target":{"app":"octo.fixture","window":"settings"}}}}});
+        assert_eq!(
+            respond(call.clone(), &mut state, None).unwrap()["error"]["code"],
+            -32602
+        );
+        let mut disabled = Runtime::start("--fixture=disabled").unwrap();
+        let reply = respond(call, &mut state, Some(&mut disabled)).unwrap();
+        assert_eq!(reply["result"]["structuredContent"]["status"], "disabled");
+        assert_eq!(reply["result"]["isError"], true);
     }
 }
