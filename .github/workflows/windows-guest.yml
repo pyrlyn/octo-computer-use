@@ -2,6 +2,11 @@ name: Windows UIA guest
 
 on:
   workflow_dispatch:
+    inputs:
+      dual:
+        type: boolean
+        description: Provision a signed virtual monitor on a disposable Windows VM
+        default: false
   push:
     branches: ['codex/*-guest']
     paths:
@@ -28,6 +33,9 @@ jobs:
           clang -std=c17 -Wall -Wextra -Werror crates/uia/fixture.c -o octo-fixture.exe -luser32
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\octo-fixture.exe --desktop
+      - name: Extend guest desktop
+        if: inputs.dual || github.ref == 'refs/heads/codex/octo-dpi-guest'
+        run: ./crates/uia/guest/displays.ps1
       - name: Native Windows tests
         run: cargo test --locked -p octo-windows -p octo-uia
       - name: Verify live UI Automation against the synthetic child
