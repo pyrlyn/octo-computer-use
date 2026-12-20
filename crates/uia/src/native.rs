@@ -7,7 +7,10 @@ use windows::Win32::{
     System::{Com::*, Variant::VARIANT},
     UI::{
         Accessibility::*,
-        HiDpi::GetDpiForWindow,
+        HiDpi::{
+            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow,
+            SetThreadDpiAwarenessContext,
+        },
         WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId},
     },
 };
@@ -112,7 +115,17 @@ impl Provider {
                 return Err(Status::Unsupported);
             }
             let mut rect = RECT::default();
-            GetWindowRect(self.hwnd, &mut rect).map_err(status)?;
+            // A DPI-unaware caller can round consecutive physical edges to
+            // the same logical coordinate. Restore the worker even on error.
+            let previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            if previous.0.is_null() {
+                return Err(Status::Unsupported);
+            }
+            let result = GetWindowRect(self.hwnd, &mut rect);
+            if SetThreadDpiAwarenessContext(previous).0.is_null() {
+                return Err(Status::Unsupported);
+            }
+            result.map_err(status)?;
             Ok((dpi, rect))
         }
     }

@@ -5,11 +5,12 @@ mod fixture;
 
 #[cfg(windows)]
 fn main() {
-    assert!(std::env::args().skip(1).eq(["--approved-guest"]));
+    let dual = std::env::args().skip(1).eq(["--approved-guest", "--dual"]);
+    assert!(dual || std::env::args().skip(1).eq(["--approved-guest"]));
     let hosted = std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted");
     let local = std::env::var("COMPUTERNAME").as_deref() == Ok("OCTO-WIN-QA");
     assert!(hosted || local, "dedicated guest required");
-    checks::run();
+    checks::run(dual);
 }
 
 #[cfg(not(windows))]

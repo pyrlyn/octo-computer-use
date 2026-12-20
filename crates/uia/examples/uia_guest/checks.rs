@@ -142,7 +142,91 @@ fn geometry() {
     );
 }
 
-pub fn run() {
+fn output(line: &str) -> (octo_windows::PixelRect, i32, i32) {
+    let values: Vec<i32> = line
+        .split_whitespace()
+        .map(|n| n.parse().unwrap())
+        .collect();
+    let [left, top, right, bottom, dpi, changes] = values.try_into().unwrap();
+    (
+        octo_windows::PixelRect {
+            left,
+            top,
+            width: right - left,
+            height: bottom - top,
+        },
+        dpi,
+        changes,
+    )
+}
+
+fn dual_geometry() {
+    use octo_windows::{PixelPoint, PixelRect, normalize_point};
+    let mut app = Fixture::start("normal");
+    let (primary, first, initial) = output(&app.query(b'P'));
+    let (mut engine, id) = app.session(Decision::Allow);
+    let before = observe(&mut engine, &id);
+    assert!(!before.checked);
+    let (left, next, moved) = output(&app.query(b'L'));
+    assert_eq!((first, next), (96, 144));
+    assert!(moved > initial && left.left < 0 && left.top > 0);
+    let stale = engine.execute(action(&id, &before, "old-dpi"));
+    assert_eq!(
+        (stale.status, stale.outcome),
+        (Status::StaleSnapshot, Some(Outcome::NotApplied))
+    );
+    assert_eq!(app.query(b'?'), "0 0");
+    for i in 0..3 {
+        let old = observe(&mut engine, &id);
+        assert_eq!(app.query(b'+'), "one pixel");
+        let refused = engine.execute(action(&id, &old, &format!("one-pixel-{i}")));
+        assert_eq!(
+            refused.status,
+            Status::StaleSnapshot,
+            "physical pixel change {i}"
+        );
+        assert_eq!(app.query(b'?'), "0 0");
+    }
+    let fresh = observe(&mut engine, &id);
+    let applied = engine.execute(action(&id, &fresh, "new-dpi"));
+    assert_eq!(
+        (applied.status, applied.outcome),
+        (Status::Ok, Some(Outcome::Applied))
+    );
+    assert_eq!(app.line(), "attempt");
+    assert_eq!(app.line(), "on");
+    let after = observe(&mut engine, &id);
+    assert!(after.checked);
+    let (returned, dpi, count) = output(&app.query(b'P'));
+    assert_eq!((returned, dpi), (primary, first));
+    assert!(count > moved);
+    assert_eq!(
+        engine.execute(action(&id, &after, "return")).status,
+        Status::StaleSnapshot
+    );
+    assert!(observe(&mut engine, &id).checked);
+    assert_eq!(app.query(b'?'), "1 1");
+
+    let desktop = PixelRect {
+        left: left.left,
+        top: 0,
+        width: primary.width - left.left,
+        height: primary.height.max(left.top + left.height),
+    };
+    let map = |x, y| normalize_point(PixelPoint { x, y }, primary, desktop, &[primary, left]);
+    assert!(!map(0, 0).unwrap().virtual_desktop);
+    let edge = map(left.left, left.top).unwrap();
+    assert!(edge.virtual_desktop && edge.x == 0 && edge.y > 0);
+    assert_eq!(map(-1, left.top - 1), None);
+    println!(
+        "PASS real window {first} -> {next} -> {dpi} DPI, two transitions and three one-pixel changes fenced, one UIA toggle and fresh on, negative origin and gap verified"
+    );
+}
+
+pub fn run(dual: bool) {
+    if dual {
+        dual_geometry();
+    }
     geometry();
     toggle("normal", Status::Ok, Outcome::Applied);
     toggle("disabled", Status::PermissionRequired, Outcome::NotApplied);

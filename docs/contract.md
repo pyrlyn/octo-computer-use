@@ -103,7 +103,7 @@ Read accessibility first. Require separate approval and OS permission before acq
 
 ### Windows UI Automation
 
-Bind the foreground HWND, PID, exact UIA checkbox and its TogglePattern per provider worker. [PR #25](https://github.com/pyrlyn/octo-computer-use/pull/25) tracks DPI, window and control bounds and enabled state through final verification. A geometry change before dispatch rejects the stale snapshot. After dispatch a change makes the outcome unknown. Read again. Further input stays blocked in that session. [Guest evidence](../crates/uia/README.md) includes the fixture's independent attempt count. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
+Bind the foreground HWND, PID, exact UIA checkbox and its TogglePattern per provider worker. [PR #25](https://github.com/pyrlyn/octo-computer-use/pull/25) tracks DPI, window and control bounds and enabled state through final verification. A geometry change before dispatch rejects the stale snapshot. After dispatch a change makes the outcome unknown. [PR #28](https://github.com/pyrlyn/octo-computer-use/pull/28) measures window bounds in physical pixels even when the caller is DPI-unaware. A one-pixel resize invalidates the snapshot. Read again. Further input stays blocked in that session. [Guest evidence](../crates/uia/README.md) includes the fixture's independent attempt count. A permanently stuck COM call can retain its dedicated worker until process exit. No physical input or Tessera changes.
 
 ### Linux portal and AT-SPI prototype
 

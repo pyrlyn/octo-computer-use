@@ -30,11 +30,28 @@ call that never returns can hold its worker until the process exits.
 
 ## Geometry coverage
 
-The hosted x64 VM reported one 96 DPI display. The fixture uses Win32
-`AdjustWindowRectExForDpi`, `SetWindowPos` and `GetWindowRect` to size and
-measure real windows for 96 and 144 DPI. UIA must detect stale geometry
-even on the same display. The test places those measured rectangles into
-a synthetic two-output layout with a negative origin and gaps. Only the
-test links the pure coordinate helper. Moving between actual monitors with
-different scaling remains untested. Do not enable physical input based on
-these results. The CLI, MCP and Tessera do not select this adapter.
+The default test sizes windows for 96 and 144 DPI on one display and uses
+synthetic output rectangles. Select **dual** when manually running the
+workflow for the separate mixed-monitor test. Pushes affecting the Windows
+job on `codex/*-dpi-guest` branches also request that test.
+
+On a disposable Windows Server 2025 VM only, the job checks the [Amyuni
+package](../../THIRD_PARTY_NOTICES.md) digest and catalog signature, then
+adds a second Windows display. The first is 1024×768 at 96 DPI. The second
+is 1920×1080 at 144 DPI, positioned at (−1920, 80). The setup helper uses
+the undocumented relative scale requests in DisplayConfig. A Windows
+update may invalidate them. Unsupported requests, missing devices or
+wrong measurements fail the job. No trust store changes or test signing.
+
+The [native run](https://github.com/pyrlyn/octo-computer-use/actions/runs/50611710464)
+moved the same window from the primary to the secondary output and back.
+The fixture checks monitor membership, the received `WM_DPICHANGED` events
+and the actual `GetDpiForWindow` values. Both old snapshots must fail.
+At 150% scaling a DPI-unaware read [missed one of three consecutive
+single-pixel resizes](https://github.com/pyrlyn/octo-computer-use/actions/runs/50611893075).
+The provider now measures the frame in per-monitor-aware context and
+restores the prior thread context. All three stale actions must be refused.
+One fresh UIA action on the left output must change the checkbox exactly
+once. Negative origin and gap tests use rectangles from `GetMonitorInfoW`.
+Only the test links the pure coordinate helper. There is no physical input.
+The CLI, MCP and Tessera do not select this adapter.

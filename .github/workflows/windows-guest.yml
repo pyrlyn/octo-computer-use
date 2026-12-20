@@ -2,6 +2,11 @@ name: Windows UIA guest
 
 on:
   workflow_dispatch:
+    inputs:
+      dual:
+        type: boolean
+        description: Provision a signed virtual monitor on a disposable Windows VM
+        default: false
   push:
     branches: ['codex/*-guest']
     paths:
@@ -18,6 +23,8 @@ jobs:
   guest:
     runs-on: windows-2025
     timeout-minutes: 10
+    env:
+      OCTO_DUAL: ${{ inputs.dual || (github.event_name == 'push' && endsWith(github.ref, '-dpi-guest')) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -28,6 +35,9 @@ jobs:
           clang -std=c17 -Wall -Wextra -Werror crates/uia/fixture.c -o octo-fixture.exe -luser32
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\octo-fixture.exe --desktop
+      - name: Extend guest desktop
+        if: env.OCTO_DUAL == 'true'
+        run: ./crates/uia/guest/displays.ps1
       - name: Native Windows tests
         run: cargo test --locked -p octo-windows -p octo-uia
       - name: Verify live UI Automation against the synthetic child
@@ -35,4 +45,6 @@ jobs:
           cargo build --locked -p octo-uia --example uia_guest
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item octo-fixture.exe target/debug/examples/
-          .\target\debug\examples\uia_guest.exe --approved-guest
+          $extra = @()
+          if ($env:OCTO_DUAL -eq 'true') { $extra += '--dual' }
+          .\target\debug\examples\uia_guest.exe --approved-guest @extra
