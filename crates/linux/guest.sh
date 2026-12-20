@@ -2,12 +2,24 @@
 # Start a new disposable graphical session on an authorized Linux guest.
 # Execute from a text shell after building the fixed guest example.
 set -euo pipefail
-if [[ $# != 2 || $1 != --approved-guest || $EUID == 0 ||
+if [[ $# -lt 2 || $# -gt 3 || $1 != --approved-guest || $EUID == 0 ||
       -n ${DISPLAY:-} || -n ${WAYLAND_DISPLAY:-} ]]; then
-    echo "Use --approved-guest {gnome|kde|x11} from a non-root guest text shell" >&2
+    echo "Use --approved-guest {gnome|kde|x11} [--stream|--stream-timeout] from a non-root guest text shell" >&2
     exit 2
 fi
 /usr/bin/systemd-detect-virt --vm --quiet
+if [[ $(loginctl show-session self -p Active --value) != yes ||
+      $(loginctl show-session self -p LockedHint --value) != no ]]; then
+    echo "An active, unlocked guest session is required" >&2
+    exit 2
+fi
+export OCTO_STREAM=no
+limit=60
+if [[ $# == 3 ]]; then
+    [[ ( $3 == --stream || $3 == --stream-timeout ) && $2 != x11 ]] || exit 2
+    export OCTO_STREAM=$3
+    limit=620
+fi
 cd "$(dirname "$0")/../.."
 test -x target/debug/examples/linux_guest
 umask 077
@@ -47,7 +59,7 @@ case "$2" in
     *) exit 2 ;;
 esac
 
-timeout -k 4 60 dbus-run-session -- bash -eu <<'SESSION'
+timeout -k 4 "$limit" dbus-run-session -- bash -eu <<'SESSION'
 trap 'jobs -p | xargs -r kill 2>/dev/null || true' EXIT
 start() { "$@" > /dev/null 2>&1 & }
 start_x() {
@@ -55,6 +67,9 @@ start_x() {
     for i in {1..50}; do [[ -s $XDG_RUNTIME_DIR/display ]] && break; sleep .1; done
     read -r number < "$XDG_RUNTIME_DIR/display"
     export DISPLAY=:$number
+    if [[ $OCTO_STREAM != no ]]; then
+        echo "Manual chooser on guest X display $DISPLAY ($XDG_CURRENT_DESKTOP)"
+    fi
     start openbox
     sleep .5
 }
@@ -66,7 +81,20 @@ case "$XDG_CURRENT_DESKTOP" in
         unset DISPLAY
         ;;
     KDE)
-        start kwin_wayland --virtual --width 1280 --height 800 --socket "$WAYLAND_DISPLAY"
+        if [[ $OCTO_STREAM != no ]]; then
+            # KWin 5 needs EGL pixmap binding for the nested portal preview.
+            # Use Mesa's software Vulkan driver only on the outer Xvfb seat.
+            start_x
+            icd=/usr/share/vulkan/icd.d/lvp_icd.json
+            test -r "$icd"
+            # Avoid the Vulkan selector connecting to KWin before its event loop.
+            start env KWIN_COMPOSE=O2 NODEVICE_SELECT=1 VK_DRIVER_FILES="$icd" MESA_LOADER_DRIVER_OVERRIDE=zink \
+                GALLIUM_DRIVER=zink LIBGL_KOPPER_DRI2=true kwin_wayland --x11-display "$DISPLAY" \
+                --width 1280 --height 800 --socket "$WAYLAND_DISPLAY"
+            unset DISPLAY
+        else
+            start kwin_wayland --virtual --width 1280 --height 800 --socket "$WAYLAND_DISPLAY"
+        fi
         ;;
     Openbox) start_x; dbus-update-activation-environment DISPLAY ;;
 esac
@@ -79,5 +107,9 @@ fi
 sleep 2
 start /usr/libexec/xdg-desktop-portal
 gdbus wait --session --timeout 10 org.freedesktop.portal.Desktop
-timeout -k 2 35 target/debug/examples/linux_guest --approved-guest
+if [[ $OCTO_STREAM != no ]]; then
+    timeout -k 2 595 target/debug/examples/linux_guest --approved-guest "$OCTO_STREAM"
+else
+    timeout -k 2 35 target/debug/examples/linux_guest --approved-guest
+fi
 SESSION

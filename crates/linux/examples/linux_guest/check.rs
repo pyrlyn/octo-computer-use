@@ -361,7 +361,7 @@ async fn test(desktop: Desktop) {
     println!("PASS {desktop:?} fresh text, off-target, unsupported, revoke, reauthorize");
 }
 
-pub fn run() {
+pub fn run(mode: Option<&str>) {
     assert!(
         Command::new("/usr/bin/systemd-detect-virt")
             .arg("--vm")
@@ -375,6 +375,12 @@ pub fn run() {
         &env::var("XDG_CURRENT_DESKTOP").unwrap(),
     );
     assert_ne!(desktop, Desktop::Unsupported);
+    match mode {
+        Some("--stream") => return super::stream::run(desktop, false),
+        Some("--stream-timeout") => return super::stream::run(desktop, true),
+        Some(_) => panic!("unsupported guest mode"),
+        None => {}
+    }
     async_io::block_on(futures_lite::future::or(test(desktop), async {
         async_io::Timer::after(Duration::from_secs(25)).await;
         panic!("guest deadline")

@@ -109,6 +109,8 @@ Bind the foreground HWND, PID, exact UIA checkbox and its TogglePattern per prov
 
 Bind one bus owner, exact active window and direct child. A Wayland grant requires a closure watcher. Close invalidates access without changing backends. [PR #23](https://github.com/pyrlyn/octo-computer-use/pull/23) requires direct-parent validation before binding and on each read. A valid Close returns ok and revokes the grant. For local portal shutdown call `native::close_portal` with its paired grant to revoke before waiting for D-Bus. A new grant requires a new snapshot. The [native checks](../crates/linux/README.md) cover AT-SPI and unstarted portal sessions. A reported source or device type confers no access.
 
+The separate guest-only `--stream` check requires manual approval of a single ephemeral window. Reject a missing or ambiguous source type, a monitor, a restore token or an invalid node before opening the PipeWire remote. Use only that socket and node. Abort if logind no longer confirms an active, unlocked guest session. Require three matching fixture color changes, immediate denial on local close and termination of the consumer. No desktop input, frame storage, automatic retry or capture fallback.
+
 ### Isolated browser fixture
 
 Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback.
