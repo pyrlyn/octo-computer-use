@@ -10,6 +10,12 @@ Rust owns the policy, platform adapters, and MCP. Kotlin/Native owns command rou
 | mcp | crates/mcp | Stdio discovery and opt-in synthetic sessions. |
 | cli | apps/cli | Kotlin/Native executable linked to the Rust static library through cinterop. |
 | terminal-ui | packages/terminal-ui | One interactive inspector implemented with Tessera, without loading it for JSON commands. |
+| adapter-macos | crates/macos | AX guest prototype and optional ScreenCaptureKit provider. |
+| adapter-capture | crates/capture | Observation policy and synthetic digit OCR. |
+| adapter-uia | crates/uia | Windows UIA provider workers, separate from physical geometry. |
+| adapter-linux | crates/linux | Portal lifecycle and AT-SPI prototype. |
+| adapter-browser | crates/browser | Opt-in disposable browser fixture. |
+| fixture-qa | tools/fixture-qa | Synthetic session verification and offline review. |
 | mcp-probe | tools/mcp-probe | Deterministic protocol client and synthetic fixtures; no LLM, no account or desktop actions. |
 
 ## Build and check
@@ -55,6 +61,13 @@ dependency changes, not a workaround for a failed build.
 The [fixture-qa package](../tools/fixture-qa/README.md) measures the same
 workload through three transports. Run `moon run fixture-qa:test fixture-qa:verify`
 to check the viewer and the built binaries together.
+
+On a clean macOS checkout run `moon run mcp-probe:smoke fixture-qa:verify`
+as a single invocation. Repeat with the pinned Tessera checkout. Both probes
+depend on `cli:smoke`, which waits for `cli:build`. This orders the Gradle
+invocations that write the same Kotlin/Native cinterop files. Separate Moon
+processes must use separate worktrees if they build the CLI concurrently.
+See [PR #19](https://github.com/pyrlyn/octo-computer-use/pull/19).
 
 ### Local browser test
 

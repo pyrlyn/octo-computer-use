@@ -15,7 +15,7 @@ tasks:
     command: 'python3 run.py'
     deps:
       - fixture-qa:api
-      - cli:build
+      - cli:smoke
       - mcp:build
     toolchains: system
     options:

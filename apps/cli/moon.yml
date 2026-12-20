@@ -13,7 +13,7 @@ tasks:
   smoke:
     command: 'gradle -p apps/cli --no-daemon smokeCli'
     deps:
-      - ffi:build
+      - cli:build
     toolchains: system
     options:
       runFromWorkspaceRoot: true
