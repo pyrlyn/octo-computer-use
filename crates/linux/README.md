@@ -93,7 +93,15 @@ temporary, authenticated viewer over a loopback-only SSH tunnel without
 clipboard sharing. Keep the viewer separate from the client. Only the human
 operator may select **Octo Live Test**, clear any restore option and choose
 **Share**. Cancel if another source is present. The request expires after
-nine minutes. The launcher never sends desktop input or changes permissions.
+nine minutes or earlier if the guest locks. The launcher never sends
+desktop input or changes permissions.
+
+An earlier KDE dialog outlived the guest's idle lock. The probe now polls
+the calling session's logind Active and LockedHint properties every 250 ms
+and checks them again before opening the remote, starting the consumer
+and accepting evidence. A missing, inactive or locked session aborts the
+test. Each read has a one-second deadline. Start a fresh authorized session
+for another attempt.
 
 Mutter and KWin run nested on the outer display. The test window and portal
 use Wayland. The KWin 5.27 X11 backend fell back to QPainter without EGL
@@ -116,3 +124,15 @@ This fixture relies on a human selecting the sole synthetic window.
 The portal source type alone cannot identify an arbitrary application's
 window. The test covers client-initiated shutdown. It does not exercise
 external revocation during streaming, physical input or a CLI/MCP capture API.
+
+### Native evidence for [PR #29](https://github.com/pyrlyn/octo-computer-use/pull/29)
+
+| Guest (PipeWire 1.0.5) | Without a selection | Manually selected stream |
+| --- | --- | --- |
+| GNOME Shell 46, portal-gnome 46.2 | Start timed out and closed | 4 matching frames, 3 transitions, capture revoked and stream ended |
+| KWin 5.27.11, portal-kde 5.27.11 | Start timed out and closed | Pending a successful Start and verified frames in [#27](https://github.com/pyrlyn/octo-computer-use/issues/27) |
+
+The GNOME live result was recorded before the additional logind checks.
+Both portals were retested for timeout with those checks enabled. Separate
+private PipeWire tests rejected a mismatched size and a frozen image.
+They provide consumer regression coverage only.

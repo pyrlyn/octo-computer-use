@@ -17,6 +17,64 @@ use std::{
     time::Duration,
 };
 
+type Properties = std::collections::HashMap<String, zbus::zvariant::OwnedValue>;
+
+fn unlocked(properties: &Properties) -> Result<(), Status> {
+    let flag = |key: &str| {
+        properties
+            .get(key)
+            .and_then(|value| bool::try_from(value).ok())
+    };
+    if flag("Active") == Some(true) && flag("LockedHint") == Some(false) {
+        Ok(())
+    } else {
+        Err(Status::PermissionRequired)
+    }
+}
+
+async fn check_seat(seat: &zbus::Proxy<'_>) -> Result<(), Status> {
+    // The self alias resolves to this process's logind session. Read both
+    // properties in one uncached call, including after the human chooses.
+    let properties: Properties = futures_lite::future::or(
+        async {
+            seat.call("GetAll", &("org.freedesktop.login1.Session",))
+                .await
+                .map_err(|_| Status::PermissionRequired)
+        },
+        async {
+            async_io::Timer::after(Duration::from_secs(1)).await;
+            Err(Status::TimedOut)
+        },
+    )
+    .await?;
+    unlocked(&properties)
+}
+
+async fn guard_guest(desktop: Desktop, test_timeout: bool) -> Result<(), Status> {
+    let system = zbus::Connection::system()
+        .await
+        .map_err(|_| Status::PermissionRequired)?;
+    let seat = zbus::Proxy::new(
+        &system,
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1/session/self",
+        "org.freedesktop.DBus.Properties",
+    )
+    .await
+    .map_err(|_| Status::PermissionRequired)?;
+    check_seat(&seat).await?;
+    futures_lite::future::or(
+        async {
+            loop {
+                async_io::Timer::after(Duration::from_millis(250)).await;
+                check_seat(&seat).await?;
+            }
+        },
+        check(desktop, test_timeout, &seat),
+    )
+    .await
+}
+
 struct Task(Child, mpsc::Receiver<String>);
 
 impl Task {
@@ -119,6 +177,7 @@ async fn consume(
     portal: &Portal,
     node: u32,
     app: &mut Task,
+    seat: &zbus::Proxy<'_>,
 ) -> Result<(), Status> {
     let target = Target {
         app: format!("octo.pattern.{}", app.0.id()),
@@ -134,6 +193,7 @@ async fn consume(
     let grant = Grant::approved(target.clone(), desktop, Decision::Allow)?;
     let watch = subscribe(portal, grant.clone()).await?;
     let live = async {
+        check_seat(seat).await?;
         grant.can_capture(&policy, &target)?;
         let socket = cast
             .open_pipe_wire_remote(portal, Default::default())
@@ -142,6 +202,7 @@ async fn consume(
         if !matches!(app.0.try_wait(), Ok(None)) {
             return Err(Status::TargetChanged);
         }
+        check_seat(seat).await?;
         grant.can_capture(&policy, &target)?;
         let consumer = Task::start(include_str!("consumer.py"), Some((socket, node)));
         let line = consumer.line().await?;
@@ -153,6 +214,7 @@ async fn consume(
         if !matches!(app.0.try_wait(), Ok(None)) {
             return Err(Status::TargetChanged);
         }
+        check_seat(seat).await?;
         grant.can_capture(&policy, &target)?;
         println!("{desktop:?} {line}");
         Ok(consumer)
@@ -191,7 +253,7 @@ async fn consume(
     Ok(())
 }
 
-async fn check(desktop: Desktop, test_timeout: bool) -> Result<(), Status> {
+async fn check(desktop: Desktop, test_timeout: bool, seat: &zbus::Proxy<'_>) -> Result<(), Status> {
     if !matches!(desktop, Desktop::GnomeWayland | Desktop::KdeWayland) {
         return Err(Status::Unsupported);
     }
@@ -209,7 +271,7 @@ async fn check(desktop: Desktop, test_timeout: bool) -> Result<(), Status> {
     if let Ok(node) = choice
         && !test_timeout
     {
-        return consume(desktop, &cast, &portal, node, &mut app).await;
+        return consume(desktop, &cast, &portal, node, &mut app, seat).await;
     }
     // Request cancellation is expected. Never open the remote on this branch.
     let closed = portal.close().await;
@@ -222,7 +284,7 @@ async fn check(desktop: Desktop, test_timeout: bool) -> Result<(), Status> {
 
 pub fn run(desktop: Desktop, test_timeout: bool) {
     let result = async_io::block_on(futures_lite::future::or(
-        check(desktop, test_timeout),
+        guard_guest(desktop, test_timeout),
         async {
             async_io::Timer::after(Duration::from_secs(if test_timeout { 25 } else { 580 })).await;
             Err(Status::TimedOut)
@@ -237,6 +299,24 @@ pub fn run(desktop: Desktop, test_timeout: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn locked_inactive_or_incomplete_seat_blocks_access() {
+        let denied = Err(Status::PermissionRequired);
+        let mut props = Properties::new();
+        assert_eq!(unlocked(&props), denied);
+        props.insert("Active".into(), true.into());
+        assert_eq!(unlocked(&props), denied);
+        props.insert("LockedHint".into(), false.into());
+        assert_eq!(unlocked(&props), Ok(()));
+        props.insert("LockedHint".into(), true.into());
+        assert_eq!(unlocked(&props), denied);
+        props.insert("LockedHint".into(), false.into());
+        props.insert("Active".into(), false.into());
+        assert_eq!(unlocked(&props), denied);
+        props.insert("Active".into(), 1u32.into());
+        assert_eq!(unlocked(&props), denied);
+    }
 
     #[test]
     fn one_ephemeral_window_only() {
