@@ -49,3 +49,9 @@ Regenerate locks only on a deliberate dependency update, from the pinned Tessera
 build with `gradle -p apps/cli --write-locks smokeCli`. Then rerun the plain and
 Tessera builds without `--write-locks`. Treat lockfile differences as reviewed
 dependency changes, not a workaround for a failed build.
+
+### QA
+
+The [fixture-qa package](../tools/fixture-qa/README.md) measures the same
+workload through three transports. Run `moon run fixture-qa:test fixture-qa:verify`
+to check the viewer and the built binaries together.

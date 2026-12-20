@@ -1,0 +1,22 @@
+dependsOn: [core, cli, mcp]
+tasks:
+  test:
+    command: 'python3 -m unittest -v'
+    toolchains: system
+    options:
+      cache: false
+  api:
+    command: 'cargo build --locked -p octo-core --example lab'
+    toolchains: system
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+  verify:
+    command: 'python3 run.py'
+    deps:
+      - fixture-qa:api
+      - cli:build
+      - mcp:build
+    toolchains: system
+    options:
+      cache: false
