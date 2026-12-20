@@ -102,7 +102,38 @@ fn unique(
     matched.ok_or(Status::TargetChanged)
 }
 
+// arm64 CGPoint and CGSize are pairs of CGFloat (f64). Keep both
+// window and control bounds in the same AX screen coordinate space.
+fn pair(element: &CFType, name: &str, kind: AXValueType, d: Instant) -> Result<[f64; 2], Status> {
+    let value = attr(element, name, d)?;
+    let mut result = [0.0_f64; 2];
+    let raw = value.as_CFTypeRef().cast_mut().cast();
+    // SAFETY: validate the CF type, AX subtype and matching output layout.
+    unsafe {
+        if value.type_of() != AXValueGetTypeID()
+            || (kind != kAXValueTypeCGPoint && kind != kAXValueTypeCGSize)
+            || AXValueGetType(raw) != kind
+            || !AXValueGetValue(raw, kind, result.as_mut_ptr().cast())
+            || !result.iter().all(|v| v.is_finite())
+        {
+            return Err(Status::Unsupported);
+        }
+    }
+    Ok(result)
+}
+
+fn bounds(element: &CFType, d: Instant) -> Result<[[f64; 2]; 2], Status> {
+    let origin = pair(element, "AXPosition", kAXValueTypeCGPoint, d)?;
+    let size = pair(element, "AXSize", kAXValueTypeCGSize, d)?;
+    if size.iter().any(|v| *v <= 0.) {
+        return Err(Status::TargetChanged);
+    }
+    Ok([origin, size])
+}
+
 struct Binding {
+    geometry: [[[f64; 2]; 2]; 2],
+    revision: u64,
     window: CFType,
     control: CFType,
 }
@@ -177,6 +208,12 @@ impl Adapter for Guest {
         {
             return Err(Status::Unsupported);
         }
+        if !attr(&control, "AXEnabled", d)?
+            .downcast::<CFBoolean>()
+            .is_some_and(bool::from)
+        {
+            return Err(Status::Denied);
+        }
         let checked = match attr(&control, "AXValue", d)?
             .downcast::<CFNumber>()
             .and_then(|v| v.to_i32())
@@ -185,10 +222,20 @@ impl Adapter for Guest {
             Some(1) => true,
             _ => return Err(Status::Unsupported),
         };
-        self.binding = Some(Binding { window, control });
+        let geometry = [bounds(&window, d)?, bounds(&control, d)?];
+        let revision = self
+            .binding
+            .as_ref()
+            .map_or(1, |b| b.revision + u64::from(b.geometry != geometry));
+        self.binding = Some(Binding {
+            window,
+            control,
+            geometry,
+            revision,
+        });
         Ok(Reading {
             target: self.target(),
-            revision: 1,
+            revision,
             element_id: "notifications".into(),
             checked,
             focused: true,

@@ -1,32 +1,73 @@
 import AppKit
 
-// Only for a disposable, authorized, unlocked guest. No network or file I/O.
+// Private pipes to the guest runner. No command can click a control.
 final class Lab: NSObject, NSApplicationDelegate {
-    var windows: [NSWindow] = []
+    private var counts = [0, 0]
+    private var windows: [NSWindow] = []
+    private var toggles: [NSButton] = []
+
+    private func addWindow(_ name: String) {
+        let window = NSWindow(contentRect: NSRect(x: 100 + windows.count * 340,
+                              y: 300, width: 320, height: 160),
+                              styleMask: [.titled, .closable, .resizable],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.title = "Octo Fixture " + name
+        window.setAccessibilityIdentifier("octo." + name)
+        let toggle = NSButton(checkboxWithTitle: "Notifications", target: self,
+                              action: #selector(changed(_:)))
+        toggle.setAccessibilityIdentifier("notifications")
+        toggle.frame = NSRect(x: 50, y: 50, width: 200, height: 32)
+        window.contentView?.addSubview(toggle)
+        windows.append(window)
+        toggles.append(toggle)
+        window.makeKeyAndOrderFront(nil)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        for name in ["Other", "Settings"] {
-            let window = NSWindow(contentRect: NSRect(x: 100 + windows.count * 340,
-                                y: 300, width: 320, height: 160),
-                                styleMask: [.titled, .closable, .resizable],
-                                backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
-            window.title = "Octo Fixture " + name
-            window.setAccessibilityIdentifier("octo." + name)
-            let toggle = NSButton(checkboxWithTitle: "Notifications", target: self,
-                                  action: #selector(changed(_:)))
-            toggle.setAccessibilityIdentifier("notifications")
-            toggle.frame = NSRect(x: 50, y: 50, width: 200, height: 32)
-            window.contentView?.addSubview(toggle)
-            windows.append(window)
-            window.makeKeyAndOrderFront(nil)
+        addWindow("Other")
+        addWindow("Settings")
+        DispatchQueue.global().async {
+            while let command = readLine() {
+                DispatchQueue.main.async { self.handle(command) }
+            }
+            DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }
 
-    @objc func changed(_ sender: NSButton) {
-        guard let index = windows.firstIndex(where: { $0 === sender.window }) else { return }
-        print(index == 1 ? "settings" : "other", sender.state == .on ? "on" : "off")
-        fflush(stdout)
+    private func handle(_ command: String) {
+        switch command {
+        case "other":
+            windows[0].makeKeyAndOrderFront(nil)
+        case "replace":
+            windows.removeLast().close()
+            toggles.removeLast()
+            addWindow("Settings")
+        case "ambiguous":
+            windows[0].setAccessibilityIdentifier("octo.Settings")
+        case "move":
+            let origin = windows[1].frame.origin
+            windows[1].setFrameOrigin(NSPoint(x: origin.x + 20, y: origin.y))
+        case "disabled":
+            toggles[1].isEnabled = false
+        case "resize":
+            windows[1].setContentSize(NSSize(width: 400, height: 200))
+        case "stall":
+            print("stalling")
+            fflush(stdout)
+            Thread.sleep(forTimeInterval: 3)
+        case "report":
+            print(counts[1], counts[0], toggles[1].state.rawValue, toggles[0].state.rawValue,
+                  NSApp.isActive && windows[1].isKeyWindow ? 1 : 0)
+            fflush(stdout)
+        default:
+            NSApp.terminate(nil)
+        }
+    }
+
+    @objc private func changed(_ sender: NSButton) {
+        guard let index = toggles.firstIndex(where: { $0 === sender }) else { return }
+        counts[index] += 1
     }
 }
 
