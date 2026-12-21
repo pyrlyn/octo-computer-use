@@ -186,14 +186,17 @@ Select only **Octo Live Test**, disable restore and click **Share**.
 Wait for **LIVE** inside the changing window. Use the guest's own control
 while the stream is running. Leave the viewer connected until the test exits.
 
-* In GNOME Shell 46 click the sharing indicator with the stop square on
-  the top bar. The nested display is 1280×800 to leave the panel visible.
+* In GNOME Shell 46 click the screen sharing indicator on the right of
+  the guest's top bar. In this VM it appeared as an orange circle with no
+  visible stop square. One click stops sharing. The nested display is
+  1280×800 to leave the panel visible.
   Mutter 46 supplies a 1280×800 buffer for this window in this profile.
   GTK still checks the 800×600 window. Both sampled points are inside it.
   Other live checks expect exactly 800×600 buffers.
-* In Plasma 5.27 use **Screen casting** in the system tray and choose
-  **End**. The disposable profile starts kded5, its status notifier watcher
-  and plasmashell. It checks that a tray host is registered before Start.
+* In Plasma 5.27 right-click the red **Screen casting** icon in the guest
+  system tray and select **End** from its menu. The disposable profile
+  starts kded5, its status notifier watcher and plasmashell. It checks that
+  a tray host is registered before Start.
 
 The Start deadline is six minutes. The operator has up to three minutes
 after frame verification to stop sharing, subject to the guest lock check.
@@ -206,3 +209,24 @@ PipeWire source. Either can arrive first. The other must follow within five
 seconds. Bus loss and watcher cancellation revoke access but fail this test.
 Both observation and capture must be refused on the original grant at
 closure and after successful consumer exit with the fixture still running.
+
+#### Native results for #32
+
+On [117b6df](https://github.com/pyrlyn/octo-computer-use/commit/117b6dfb98a3983c72433b31cf56c8bed891334c)
+both runs used the dedicated Ubuntu 24.04.5 arm64 VM with PipeWire 1.0.5
+and xdg-desktop-portal 1.18.4. At the owner's request, the guest desktop
+controls were operated interactively through the VM viewer using a GUI
+driver. Each session shared only **Octo Live Test** without persistence.
+The probe sent no input and issued no local Close during the stop check.
+
+| Guest | Matching frames | Color changes | Further buffers | Stop after LIVE |
+| --- | ---: | ---: | ---: | --- |
+| GNOME Shell 46, portal-gnome 46.2 | 4 | 3 | 32 | Top bar sharing indicator |
+| KWin 5.27.11, Plasma 5.27.12, portal-kde 5.27.11 | 4 | 3 | 123 | Tray menu **End** |
+
+Both runs received `Session.Closed` and confirmed `PermissionRequired`
+for observation and capture on the original grant. PipeWire terminated,
+the consumer exited successfully and the same denial held while the
+fixture was still running. Both probes exited with status 0. Further
+buffers are sink counters after the third change. Their counts depend on
+how long the operator takes to stop sharing.
