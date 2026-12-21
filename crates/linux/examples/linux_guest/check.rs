@@ -375,9 +375,11 @@ pub fn run(mode: Option<&str>) {
         &env::var("XDG_CURRENT_DESKTOP").unwrap(),
     );
     assert_ne!(desktop, Desktop::Unsupported);
+    use super::stream::{self, Mode};
     match mode {
-        Some("--stream") => return super::stream::run(desktop, false),
-        Some("--stream-timeout") => return super::stream::run(desktop, true),
+        Some("--stream") => return stream::run(desktop, Mode::Local),
+        Some("--stream-timeout") => return stream::run(desktop, Mode::Timeout),
+        Some("--stream-revoke") => return stream::run(desktop, Mode::Revoke),
         Some(_) => panic!("unsupported guest mode"),
         None => {}
     }

@@ -111,6 +111,8 @@ Bind one bus owner, exact active window and direct child. A Wayland grant requir
 
 The separate guest-only `--stream` check requires changing GTK paints before requesting manual approval of a single ephemeral window. A stalled compositor must fail even in `--stream-timeout` mode. Only the authorized portal stream can supply frame evidence. Reject a missing or ambiguous source type, a monitor, a restore token or an invalid node before opening the PipeWire remote. Use only that socket and node. Abort if logind no longer confirms an active, unlocked guest session. Require three matching fixture color changes, immediate denial on local close and termination of the consumer. No desktop input, frame storage, automatic retry or capture fallback.
 
+In guest mode `--stream-revoke`, keep the verified stream open until the human stops it from the guest desktop. Show LIVE only after another buffer arrives. After verifying colors, inspect only sink counters and terminal notifications. Require both a real `Session.Closed` signal and a clean consumer exit following EOS or a PipeWire source resource error. Allow either order with at most five seconds between notifications. Check the same grant for `PermissionRequired` on observation and capture when the signal arrives and after shutdown. Watcher loss, bus EOF, stalled delivery or an early stop cannot prove external revocation.
+
 ### Isolated browser fixture
 
 Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback.

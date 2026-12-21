@@ -73,6 +73,16 @@ implementation](https://github.com/KDE/kwin/blob/v5.27.11/src/backends/x11/windo
 explains why the X11 seat needs Present completion events. The guest helper
 uses libxcb for timing on the private KWin output. No upstream source was copied.
 
+For [#32](https://github.com/pyrlyn/octo-computer-use/issues/32),
+[Mutter 46 window stream sizing](https://github.com/GNOME/mutter/blob/46.0/src/backends/meta-screen-cast-window-stream.c#L233-L243)
+explains why the fixed window in the larger GNOME profile arrives in a
+monitor-sized buffer. Check the exact format for that profile and keep both
+sample points inside the GTK surface. The request still rejects monitor
+sources. [KDE portal 5.27.11](https://github.com/KDE/xdg-desktop-portal-kde/blob/v5.27.11/src/session.cpp#L146-L173)
+publishes its End action through a status notifier. Run a Plasma tray for the
+operator in that profile. Both references informed the guest configuration.
+No upstream code was imported.
+
 | Environment | Native evidence | Fallback |
 | --- | --- | --- |
 | GNOME Wayland | AT-SPI, portal timeout, manual window stream and client shutdown | None |

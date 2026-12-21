@@ -1,4 +1,5 @@
 """One Wayland fixture, changing its own colored surface. No desktop input."""
+import sys
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -58,6 +59,13 @@ def deadline():
     return False
 
 
+def show_live(source, condition):
+    if source.readline() == "live\n":
+        title.set_text("LIVE · Stop Sharing now")
+    return False
+
+
+GLib.io_add_watch(sys.stdin, GLib.IO_IN, show_live)
 window.get_frame_clock().connect("after-paint", painted)
 GLib.timeout_add_seconds(5, deadline)
 GLib.timeout_add(400, change)

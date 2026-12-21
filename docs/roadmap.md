@@ -54,6 +54,8 @@ Bind one bus owner, exact active window and direct child. A Wayland grant requir
 
 [PR #30](https://github.com/pyrlyn/octo-computer-use/pull/30) restores frame completion on the private KWin 5 software display. A Wayland fixture must repaint across two color changes before Start. The stalled-display check fails before Start. With the fix, manual selection on KDE returned a successful Start. Both GNOME and KDE delivered four matching frames with three color changes and stopped streaming after local revocation.
 
+[Issue #32](https://github.com/pyrlyn/octo-computer-use/issues/32) tracks [operator-initiated revocation](../crates/linux/README.md#manual-revocation) during an active stream. Use `--stream-revoke` in each isolated Wayland profile. Verify live frames before the operator stops sharing. Require a portal closure signal, immediate denial on the original grant and a terminated PipeWire consumer. A viewer disconnect, a grant dropped by the client or a lost bus cannot establish a successful desktop stop.
+
 ### Isolated browser fixture ([PR #17](https://github.com/pyrlyn/octo-computer-use/pull/17), #7)
 
 Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter.
