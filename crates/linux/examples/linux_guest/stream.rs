@@ -6,16 +6,23 @@ use ashpd::desktop::{
 use octo_core::session::*;
 use octo_linux::{
     Desktop, Grant,
-    native::{close_portal, subscribe},
+    native::{close_portal, subscribe_with_receipt},
 };
 use std::{
-    io::{BufRead, BufReader},
+    io::{BufRead, BufReader, Write},
     os::fd::OwnedFd,
     process::{Child, Command, Stdio},
     sync::mpsc,
     thread,
     time::Duration,
 };
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Local,
+    Timeout,
+    Revoke,
+}
 
 type Properties = std::collections::HashMap<String, zbus::zvariant::OwnedValue>;
 
@@ -50,7 +57,7 @@ async fn check_seat(seat: &zbus::Proxy<'_>) -> Result<(), Status> {
     unlocked(&properties)
 }
 
-async fn guard_guest(desktop: Desktop, test_timeout: bool) -> Result<(), Status> {
+async fn guard_guest(desktop: Desktop, mode: Mode) -> Result<(), Status> {
     let system = zbus::Connection::system()
         .await
         .map_err(|_| Status::PermissionRequired)?;
@@ -70,7 +77,7 @@ async fn guard_guest(desktop: Desktop, test_timeout: bool) -> Result<(), Status>
                 check_seat(&seat).await?;
             }
         },
-        check(desktop, test_timeout, &seat),
+        check(desktop, mode, &seat),
     )
     .await
 }
@@ -78,15 +85,18 @@ async fn guard_guest(desktop: Desktop, test_timeout: bool) -> Result<(), Status>
 struct Task(Child, mpsc::Receiver<String>);
 
 impl Task {
-    fn start(program: &str, source: Option<(OwnedFd, u32)>) -> Self {
+    fn start(program: &str, source: Option<(OwnedFd, u32, Mode)>) -> Self {
         let mut cmd = Command::new("/usr/bin/python3");
         cmd.args(["-I", "-c", program]);
-        if let Some((socket, node)) = source {
+        if let Some((socket, node, mode)) = source {
             cmd.env("PIPEWIRE_REMOTE", "octo-no-default")
                 .stdin(Stdio::from(socket))
                 .arg(node.to_string());
+            if mode == Mode::Revoke {
+                cmd.arg("--stream-revoke");
+            }
         } else {
-            cmd.stdin(Stdio::null());
+            cmd.stdin(Stdio::piped());
         }
         let mut process = cmd.stdout(Stdio::piped()).spawn().unwrap();
         let reader = BufReader::new(process.stdout.take().unwrap());
@@ -172,8 +182,40 @@ fn window_node(
     }
 }
 
+// PipeWire and the portal deliver independent notifications in either order.
+// Once one arrives, do not give a missing counterpart the full human timeout.
+async fn paired_stop(
+    closed: impl Future<Output = Result<(), Status>>,
+    ended: impl Future<Output = Result<(), Status>>,
+    grace: Duration,
+) -> Result<(), Status> {
+    futures_lite::pin!(closed, ended);
+    let (first, remaining) = futures_util::future::select(closed, ended)
+        .await
+        .factor_first();
+    first?;
+    futures_lite::future::or(remaining, async {
+        async_io::Timer::after(grace).await;
+        Err(Status::TimedOut)
+    })
+    .await
+}
+
+fn denied(grant: &Grant, policy: &Policy, target: &Target) -> Result<(), Status> {
+    let required = Status::PermissionRequired;
+    if grant.check(target) == Err(required)
+        && grant.can_capture(policy, target) == Err(required)
+        && grant.readiness(policy, true, false).observation == required
+    {
+        Ok(())
+    } else {
+        Err(Status::Unverified)
+    }
+}
+
 async fn consume(
     desktop: Desktop,
+    mode: Mode,
     cast: &Screencast,
     portal: &Portal,
     node: u32,
@@ -192,7 +234,7 @@ async fn consume(
     };
     // No capture grant exists until a non-persistent, window-only Start succeeds.
     let grant = Grant::approved(target.clone(), desktop, Decision::Allow)?;
-    let watch = subscribe(portal, grant.clone()).await?;
+    let watch = subscribe_with_receipt(portal, grant.clone()).await?;
     let live = async {
         check_seat(seat).await?;
         grant.can_capture(&policy, &target)?;
@@ -206,7 +248,7 @@ async fn consume(
         check_seat(seat).await?;
         grant.can_capture(&policy, &target)?;
         println!("{desktop:?} opened portal PipeWire remote for one ephemeral window");
-        let consumer = Task::start(include_str!("consumer.py"), Some((socket, node)));
+        let consumer = Task::start(include_str!("consumer.py"), Some((socket, node, mode)));
         let line = consumer.line().await?;
         let fields: Vec<_> = line.split_whitespace().collect();
         if !matches!(fields.as_slice(), ["verified", frames, "3"] if frames.parse::<u32>().is_ok_and(|n|n>=4))
@@ -221,24 +263,43 @@ async fn consume(
         println!("{desktop:?} {line}");
         Ok(consumer)
     };
-    // Keep the watcher alive through local revocation. Dropping it also revokes.
+    // A close before live evidence cannot pass the manual stop check.
     futures_lite::pin!(watch);
     let mut consumer = futures_lite::future::or(
         async {
-            (&mut watch).await;
+            let _ = (&mut watch).await;
             Err(Status::PermissionRequired)
         },
         live,
     )
     .await?;
-    let close = close_portal(portal, &grant);
-    assert_eq!(
-        grant.can_capture(&policy, &target),
-        Err(Status::PermissionRequired)
-    );
-    close.await?;
-    if consumer.line().await? != "ended" {
-        return Err(Status::Unverified);
+    let ended = async {
+        if consumer.line().await? != "ended" {
+            return Err(Status::Unverified);
+        }
+        Ok(())
+    };
+    if mode == Mode::Revoke {
+        // No local close or watcher cancellation can stand in for the operator.
+        app.0
+            .stdin
+            .as_mut()
+            .ok_or(Status::Unverified)?
+            .write_all(b"live\n")
+            .map_err(|_| Status::Unverified)?;
+        println!("LIVE {desktop:?} waiting for manual Stop Sharing");
+        let closed = async {
+            watch.await?;
+            denied(&grant, &policy, &target)?;
+            println!("Session.Closed, observation and capture denied");
+            Ok(())
+        };
+        paired_stop(closed, ended, Duration::from_secs(5)).await?;
+    } else {
+        let close = close_portal(portal, &grant);
+        denied(&grant, &policy, &target)?;
+        close.await?;
+        ended.await?;
     }
     while consumer
         .0
@@ -251,11 +312,21 @@ async fn consume(
     if !consumer.0.wait().is_ok_and(|status| status.success()) {
         return Err(Status::Unverified);
     }
-    println!("PASS {desktop:?} live window frames, revocation and PipeWire shutdown");
+    check_seat(seat).await?;
+    if !matches!(app.0.try_wait(), Ok(None)) {
+        return Err(Status::TargetChanged);
+    }
+    denied(&grant, &policy, &target)?;
+    let kind = if mode == Mode::Revoke {
+        "external"
+    } else {
+        "local"
+    };
+    println!("PASS {desktop:?} live window frames, {kind} revocation and PipeWire shutdown");
     Ok(())
 }
 
-async fn check(desktop: Desktop, test_timeout: bool, seat: &zbus::Proxy<'_>) -> Result<(), Status> {
+async fn check(desktop: Desktop, mode: Mode, seat: &zbus::Proxy<'_>) -> Result<(), Status> {
     if !matches!(desktop, Desktop::GnomeWayland | Desktop::KdeWayland) {
         return Err(Status::Unsupported);
     }
@@ -274,26 +345,36 @@ async fn check(desktop: Desktop, test_timeout: bool, seat: &zbus::Proxy<'_>) -> 
         .create_session(Default::default())
         .await
         .map_err(|_| Status::PermissionRequired)?;
-    let choice = choose(&cast, &portal, if test_timeout { 3 } else { 540 }).await;
+    let seconds = match mode {
+        Mode::Local => 540,
+        Mode::Timeout => 3,
+        Mode::Revoke => 360,
+    };
+    let choice = choose(&cast, &portal, seconds).await;
     if let Ok(node) = choice
-        && !test_timeout
+        && mode != Mode::Timeout
     {
-        return consume(desktop, &cast, &portal, node, &mut app, seat).await;
+        return consume(desktop, mode, &cast, &portal, node, &mut app, seat).await;
     }
     // Request cancellation is expected. Never open the remote on this branch.
     let closed = portal.close().await;
-    if test_timeout && choice == Err(Status::TimedOut) && closed.is_ok() {
+    if mode == Mode::Timeout && choice == Err(Status::TimedOut) && closed.is_ok() {
         println!("PASS {desktop:?} Start timeout, closed without grant or PipeWire access");
         return Ok(());
     }
     Err(choice.err().unwrap_or(Status::Unverified))
 }
 
-pub fn run(desktop: Desktop, test_timeout: bool) {
+pub fn run(desktop: Desktop, mode: Mode) {
     let result = async_io::block_on(futures_lite::future::or(
-        guard_guest(desktop, test_timeout),
+        guard_guest(desktop, mode),
         async {
-            async_io::Timer::after(Duration::from_secs(if test_timeout { 25 } else { 580 })).await;
+            async_io::Timer::after(Duration::from_secs(if mode == Mode::Timeout {
+                25
+            } else {
+                580
+            }))
+            .await;
             Err(Status::TimedOut)
         },
     ));
@@ -306,6 +387,28 @@ pub fn run(desktop: Desktop, test_timeout: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stop_needs_both_events_in_either_order() {
+        use std::future::{pending, ready};
+        let ok = || ready(Ok(()));
+        let delayed = || async {
+            futures_lite::future::yield_now().await;
+            Ok(())
+        };
+        let grace = Duration::from_secs(1);
+        let absent = Duration::ZERO;
+        async_io::block_on(async {
+            assert_eq!(paired_stop(ok(), delayed(), grace).await, Ok(()));
+            assert_eq!(paired_stop(delayed(), ok(), grace).await, Ok(()));
+            let missing = Err(Status::TimedOut);
+            assert_eq!(paired_stop(ok(), pending(), absent).await, missing);
+            assert_eq!(paired_stop(pending(), ok(), absent).await, missing);
+            let failure = Err(Status::Unverified);
+            assert_eq!(paired_stop(ready(failure), ok(), grace).await, failure);
+            assert_eq!(paired_stop(ok(), ready(failure), grace).await, failure);
+        });
+    }
 
     #[test]
     fn locked_inactive_or_incomplete_seat_blocks_access() {

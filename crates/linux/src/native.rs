@@ -31,17 +31,37 @@ pub async fn subscribe<T: SessionPortal>(
     portal: &Portal<T>,
     grant: Grant,
 ) -> Result<impl Future<Output = ()> + '_, Status> {
+    let receipt = subscribe_with_receipt(portal, grant).await?;
+    Ok(async move {
+        let _ = receipt.await;
+    })
+}
+
+/// As [subscribe], but only a real Session.Closed signal yields Ok.
+/// A disconnected bus still revokes access and cannot attest a desktop stop.
+pub async fn subscribe_with_receipt<T: SessionPortal>(
+    portal: &Portal<T>,
+    grant: Grant,
+) -> Result<impl Future<Output = Result<(), Status>> + '_, Status> {
     let guard = Close(grant);
     let closed = portal
         .receive_closed()
         .await
         .map_err(|_| Status::PermissionRequired)?;
+    Ok(watch_closed(guard, closed))
+}
+
+fn watch_closed(
+    guard: Close,
+    closed: impl futures_util::Stream,
+) -> impl Future<Output = Result<(), Status>> {
     guard.0.watching.store(true, Ordering::Release);
-    Ok(async move {
+    async move {
         futures_util::pin_mut!(closed);
-        closed.next().await;
+        let signal = closed.next().await;
         drop(guard);
-    })
+        signal.map(|_| ()).ok_or(Status::Unverified)
+    }
 }
 
 pub struct AtSpi {
@@ -207,5 +227,29 @@ impl Adapter for AtSpi {
     }
     fn close(&mut self) {
         self.grant.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use futures_util::stream;
+    use octo_core::fixture::target;
+
+    #[test]
+    fn only_a_signal_confirms_closure_but_all_paths_revoke() {
+        let fresh = || Grant::approved(target(), Desktop::GnomeWayland, Decision::Allow).unwrap();
+        for (events, expected) in [(Some(()), Ok(())), (None, Err(Status::Unverified))] {
+            let grant = fresh();
+            let watcher = watch_closed(Close(grant.clone()), stream::iter(events));
+            assert_eq!(grant.check(&target()), Ok(()));
+            assert_eq!(async_io::block_on(watcher), expected);
+            assert_eq!(grant.check(&target()), Err(Status::PermissionRequired));
+        }
+        let grant = fresh();
+        let watcher = watch_closed(Close(grant.clone()), stream::pending::<()>());
+        assert_eq!(grant.check(&target()), Ok(()));
+        drop(watcher);
+        assert_eq!(grant.check(&target()), Err(Status::PermissionRequired));
     }
 }

@@ -13,7 +13,7 @@ the following packages installed in the guest with apt and no recommends.
 
 ```text
 gnome-shell gnome-session-bin mutter kwin-wayland plasma-workspace
-plasma-desktop xdg-desktop-portal xdg-desktop-portal-gnome
+plasma-desktop kded5 xdg-desktop-portal xdg-desktop-portal-gnome
 xdg-desktop-portal-kde xdg-desktop-portal-gtk xwayland xvfb xauth
 openbox dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0
 gir1.2-gtk-3.0 fonts-dejavu-core qtwayland5 mesa-utils libgl1-mesa-dri
@@ -120,7 +120,7 @@ checks that the only window on its private Xvfb display belongs to the
 KWin process it started. After output initialization, `kde-present.c`
 requests an X server timing notification for each batch of damage to
 that window. The helper neither reads pixels nor sends input. It runs
-only in the two KDE stream modes.
+only in KDE stream modes.
 
 Before contacting the ScreenCast portal, both Wayland profiles now
 require three GTK paints spanning two color changes. Without the timing
@@ -145,8 +145,8 @@ revocation and portal Close. Missing evidence fails the run.
 
 This fixture relies on a human selecting the sole synthetic window.
 The portal source type alone cannot identify an arbitrary application's
-window. The test covers client-initiated shutdown. It does not exercise
-external revocation during streaming, physical input or a CLI/MCP capture API.
+window. The `--stream` test covers client-initiated shutdown. No guest mode
+provides physical input or a CLI/MCP capture API.
 
 ### Native stream results for [#27](https://github.com/pyrlyn/octo-computer-use/issues/27)
 
@@ -170,3 +170,39 @@ was recorded before the additional logind checks.
 Both portals were retested for timeout with those checks enabled. Separate
 private PipeWire tests rejected a mismatched size and a frozen image.
 They provide consumer regression coverage only.
+
+### Manual revocation
+
+For [#32](https://github.com/pyrlyn/octo-computer-use/issues/32), run each
+profile separately with the same build, isolated guest console and manual
+selection rules as the [live window check](#live-window-check).
+
+```sh
+bash crates/linux/guest.sh --approved-guest gnome --stream-revoke
+bash crates/linux/guest.sh --approved-guest kde --stream-revoke
+```
+
+Select only **Octo Live Test**, disable restore and click **Share**.
+Wait for **LIVE** inside the changing window. Use the guest's own control
+while the stream is running. Leave the viewer connected until the test exits.
+
+* In GNOME Shell 46 click the sharing indicator with the stop square on
+  the top bar. The nested display is 1280×800 to leave the panel visible.
+  Mutter 46 supplies a 1280×800 buffer for this window in this profile.
+  GTK still checks the 800×600 window. Both sampled points are inside it.
+  Other live checks expect exactly 800×600 buffers.
+* In Plasma 5.27 use **Screen casting** in the system tray and choose
+  **End**. The disposable profile starts kded5, its status notifier watcher
+  and plasmashell. It checks that a tray host is registered before Start.
+
+The Start deadline is six minutes. The operator has up to three minutes
+after frame verification to stop sharing, subject to the guest lock check.
+The consumer checks three color changes and then monitors only buffer counts
+and terminal messages. It requires continued delivery before LIVE and
+rejects stalls over two seconds. The client keeps the original watcher
+running and sends no Close during the stop check. The two required events
+are a Session.Closed signal and EOS or a resource error from the selected
+PipeWire source. Either can arrive first. The other must follow within five
+seconds. Bus loss and watcher cancellation revoke access but fail this test.
+Both observation and capture must be refused on the original grant at
+closure and after successful consumer exit with the fixture still running.

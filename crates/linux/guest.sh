@@ -4,7 +4,7 @@
 set -euo pipefail
 if [[ $# -lt 2 || $# -gt 3 || $1 != --approved-guest || $EUID == 0 ||
       -n ${DISPLAY:-} || -n ${WAYLAND_DISPLAY:-} ]]; then
-    echo "Use --approved-guest {gnome|kde|x11} [--stream|--stream-timeout] from a non-root guest text shell" >&2
+    echo "Use --approved-guest {gnome|kde|x11} [--stream|--stream-timeout|--stream-revoke] from a non-root guest text shell" >&2
     exit 2
 fi
 /usr/bin/systemd-detect-virt --vm --quiet
@@ -16,7 +16,7 @@ fi
 export OCTO_STREAM=no
 limit=60
 if [[ $# == 3 ]]; then
-    [[ ( $3 == --stream || $3 == --stream-timeout ) && $2 != x11 ]] || exit 2
+    [[ ( $3 == --stream || $3 == --stream-timeout || $3 == --stream-revoke ) && $2 != x11 ]] || exit 2
     export OCTO_STREAM=$3
     limit=620
 fi
@@ -77,6 +77,10 @@ case "$XDG_CURRENT_DESKTOP" in
     GNOME)
         # Xvfb hosts Mutter's virtual seat. GTK can only use Wayland.
         start_x
+        if [[ $OCTO_STREAM == --stream-revoke ]]; then
+            # Leave space for the Shell stop button above the 800x600 fixture.
+            export MUTTER_DEBUG_DUMMY_MODE_SPECS=1280x800
+        fi
         start gnome-shell --mode=octo --nested --wayland --no-x11 --wayland-display "$WAYLAND_DISPLAY"
         unset DISPLAY
         ;;
@@ -120,6 +124,22 @@ if [[ $XDG_CURRENT_DESKTOP == KDE && $OCTO_STREAM != no ]]; then
     owner=$(LC_ALL=C xprop -display "$outer" -id "$output" _NET_WM_PID)
     [[ $owner == "_NET_WM_PID(CARDINAL) = $kwin_pid" ]]
     DISPLAY="$outer" "$XDG_RUNTIME_DIR/kde-present" "$output" &
+    if [[ $OCTO_STREAM == --stream-revoke ]]; then
+        # The KDE portal publishes its End action to the Plasma system tray.
+        start kded5
+        gdbus wait --session --timeout 5 org.kde.kded5
+        gdbus call --session --dest org.kde.kded5 --object-path /kded --method org.kde.kded5.loadModule statusnotifierwatcher >/dev/null
+        gdbus wait --session --timeout 10 org.kde.StatusNotifierWatcher
+        start env QT_QUICK_BACKEND=software plasmashell
+        for _ in {1..100}; do
+            state=$(gdbus call --session --dest org.kde.StatusNotifierWatcher \
+                --object-path /StatusNotifierWatcher --method org.freedesktop.DBus.Properties.Get \
+                org.kde.StatusNotifierWatcher IsStatusNotifierHostRegistered)
+            [[ $state == '(<true>,)' ]] && break
+            sleep .1
+        done
+        [[ $state == '(<true>,)' ]] || { echo "No Plasma tray for manual stop" >&2; exit 1; }
+    fi
 fi
 start /usr/libexec/xdg-desktop-portal
 gdbus wait --session --timeout 10 org.freedesktop.portal.Desktop
