@@ -85,8 +85,8 @@ No upstream code was imported.
 
 | Environment | Native evidence | Fallback |
 | --- | --- | --- |
-| GNOME Wayland | AT-SPI, portal timeout, manual window stream and client shutdown | None |
-| KDE Wayland | AT-SPI, repaint check, portal timeout, manual window stream and client shutdown | None |
+| GNOME Wayland | AT-SPI, portal timeout, live window stream, client close and desktop revocation | None |
+| KDE Wayland | AT-SPI, repaint check, portal timeout, live window stream, client close and desktop revocation | None |
 | X11 | AT-SPI, unsupported input, no ScreenCast in this profile | None |
 
 For [#7](https://github.com/pyrlyn/octo-computer-use/issues/7) the Gemini
