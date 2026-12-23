@@ -11,3 +11,11 @@ Local desktop and browser automation for agents, with one behavior contract expo
 - [Agent skill](skills/octo-computer-use/SKILL.md)
 
 The separate [macOS guest example](crates/macos/README.md) verified a foreground Accessibility action and scoped 1×/2× captures against a synthetic app in an unlocked Apple Silicon VM. The CLI and MCP still use synthetic sessions only. [Linux guest checks](crates/linux/README.md) verified AT-SPI in three isolated desktop profiles and manually approved window streams through the GNOME and KDE Wayland portals. [Windows guest checks](crates/uia/README.md) verify a real UI Automation checkbox, delayed readback and independent progress during a provider stall. An [opt-in browser test](docs/monorepo.md#local-browser-test) exercises a local checkbox in a disposable browser context.
+
+## SonarCloud
+
+CI-based static analysis runs with the organization-provided `SONAR_TOKEN` on
+main pushes and same-repository non-Dependabot pull requests. Automatic Analysis
+must be disabled before enabling this workflow. Fork PRs are not given the token.
+No coverage report is imported; existing test gates remain independent.
+The scan covers Rust, Kotlin and Python, not the C-family files (which require a real compilation database).
