@@ -8,3 +8,14 @@ Start with [the roadmap](docs/roadmap.md), [the contract](docs/contract.md), [th
 - Never widen target scope, unlock the desktop, auto-grant permissions, operate on the host without authorization, or upload raw user screens, credentials or real-session traces.
 - Review license and notices at a pinned commit before bringing in code. Record the exact path, revision, license, modifications and tests in THIRD_PARTY_NOTICES.md. Do not treat a linked idea as imported code.
 - Update the roadmap, contract and usage skill when behavior changes. Keep commands out of install instructions until they run. Leave issues open until their acceptance evidence is verified.
+
+## CI workflows
+
+`.github/workflows/*.yml` are generated from the CUE package in `ci/cue`, which takes the shared
+rules from [pyrlyn/ci](https://github.com/pyrlyn/ci). Edit the CUE, never the YAML:
+
+```bash
+bash ci/cue/gen.sh         # write the workflows
+bash ci/cue/gen.sh check   # fail when they differ
+bash ci/cue/gen.sh update  # take the newest pyrlyn/ci, then write them
+```
