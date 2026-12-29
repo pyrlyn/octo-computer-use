@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="octo-computer-use logo" width="96" height="96">
+  </picture>
+</p>
+
 # Octo Computer Use
 
 Local desktop and browser automation for agents, with one behavior contract exposed through a library API, CLI, and Model Context Protocol (MCP). No model provider required.
