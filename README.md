@@ -1,3 +1,6 @@
+> [!WARNING]
+> **In development.** This project has no stable release yet.
+
 # Octo Computer Use
 
 Local desktop and browser automation for agents, with one behavior contract exposed through a library API, CLI, and Model Context Protocol (MCP). No model provider required.
