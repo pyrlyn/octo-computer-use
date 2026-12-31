@@ -2,6 +2,49 @@
 
 This is the delivery queue, not a list of implemented features. Details and acceptance belong to the individual issues. See [references](references.md) for what is and is not imported.
 
+## Remaining work
+
+As of 2026-12-31 the first queue below is complete: every issue in it is closed. The session core, the
+three transports and the native guest checks on macOS, Windows and Linux work, but the CLI and MCP
+still serve synthetic sessions only, live adapters are disabled, and there is no release.
+
+### P1: from synthetic to live
+
+- [ ] **Run the tests on pull requests.** Only the website and a manually started Windows guest job run
+  today. Done when a pull request runs `cargo test --workspace` on Linux and the Python tool tests.
+  Source: [review notes](review/2026-12-27-review-notes.md), item 3.
+- [ ] **First live session on macOS.** Connect the Accessibility adapter to the CLI and MCP for one
+  explicitly approved window. Done when observe, toggle and verify pass through both transports in an
+  authorized guest, and the default start still exposes capabilities only.
+  Source: [architecture](architecture.md), milestone M1; [README](../README.md).
+
+### P2: planned scope
+
+- [ ] **Live sessions on Windows, Linux and in the browser.** Put the adapters behind the same transports,
+  one pull request each, with capabilities reported per session.
+  Source: [architecture](architecture.md), "After M1".
+- [ ] **The rest of the contract.** Target discovery, click, scroll, non-secret text and key chords; v1
+  covers one toggle. Done when the v0 table is implemented or trimmed. State there that a closed or
+  expired session needs a new engine. Source: [contract](contract.md); review notes, item 4.
+- [ ] **Browser pipe recovery.** A late reply shifts every later call by one, and a message over 256 KiB
+  stops the reader without a signal. Done when both cases have a test and a distinct result.
+  Source: review notes, items 1 and 2.
+- [ ] **License and first installable build.** The repository has no license file of its own and no tag.
+  Source: [status](Status.md).
+
+### P3: polish
+
+- [ ] **Terminal inspector on Windows.** It was waiting for a Windows backend in Tessera;
+  [Tessera #11](https://github.com/pyrlyn/tessera/issues/11) is now closed.
+  Source: [monorepo guide](monorepo.md), "Tessera inspector".
+
+### In progress
+
+[#35](https://github.com/pyrlyn/octo-computer-use/pull/35) holds an unfinished SonarQube workflow; it
+needs a decision to finish or close it. No feature pull request is open.
+
+## Completed first queue
+
 - [x] [#2 [Core] Session model, action receipts and policy fixtures](https://github.com/pyrlyn/octo-computer-use/issues/2) — A deterministic fake adapter proves wrong target, focus loss, stale refs, denies, and unknown/not-applied outcomes independently.
 - [x] [#3 [API, CLI, MCP] Expose one contract through three transports](https://github.com/pyrlyn/octo-computer-use/issues/3) — Fixture results and typed errors match over all three entry points. One CLI JSON result, clean MCP stdout, no network listener by default.
 - [x] [#4 [macOS] Accessibility-first adapter in a synthetic guest](https://github.com/pyrlyn/octo-computer-use/issues/4) — On an unlocked authorized Apple Silicon guest, toggle a synthetic app control and verify the new state. Test lost focus, permission denial, and 1×/2× screenshots separately.
