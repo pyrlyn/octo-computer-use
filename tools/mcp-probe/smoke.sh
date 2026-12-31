@@ -2,9 +2,7 @@
 # Run from the workspace root on macOS/Linux after building the host CLI.
 set -euo pipefail
 cli=apps/cli/build/bin/host/debugExecutable/octo.kexe
-cc -std=c11 -Wall -Werror -Icrates/ffi/include crates/ffi/tests/smoke.c \
-    target/debug/libocto_ffi.a -ldl -lpthread -lm -o target/debug/abi-smoke
-target/debug/abi-smoke | python3 tools/mcp-probe/probe.py --expect-stdin
+bash tools/mcp-probe/abi.sh
 "$cli" doctor --json | python3 tools/mcp-probe/probe.py --expect-stdin
 for option in --size=5x2 --snapshot= --size=1x0 --size=100000x1; do
     args=(inspect "$option")
