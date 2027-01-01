@@ -592,6 +592,7 @@ version = "0.0.0"
 dependencies = [
  "octo-browser",
  "octo-core",
+ "octo-ffi",
  "serde_json",
 ]
 

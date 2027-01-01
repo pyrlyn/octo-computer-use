@@ -144,6 +144,9 @@ fn expired_closed_and_superseded_requests() {
     let id = open(&mut e).session_id.unwrap();
     assert_eq!(observe(&mut e, &id).status, Status::SessionExpired);
     assert_eq!(f.0.borrow().reads, 0);
+    // The grant ended with the session. Only a new engine can open another one.
+    assert_eq!(open(&mut e).status, Status::Denied);
+    assert_eq!(observe(&mut e, &id).status, Status::Denied);
     let (mut e, f, a) = ready(Scenario::Approved);
     let Request::Act { session_id, .. } = &a else {
         unreachable!()
@@ -159,7 +162,10 @@ fn expired_closed_and_superseded_requests() {
         Status::Ok
     );
     assert_eq!(e.execute(a).status, Status::Denied);
+    assert_eq!(open(&mut e).status, Status::Denied);
     assert_eq!(f.0.borrow().attempts, 0);
+    let (mut e, _) = engine(Scenario::Approved);
+    assert_eq!(open(&mut e).status, Status::Ok);
 }
 
 #[test]
