@@ -28,6 +28,18 @@ moon run cli:smoke
 moon run mcp-probe:smoke  # macOS or Linux
 ```
 
+### Pull request checks
+
+[ci.yml](../.github/workflows/ci.yml) runs `cargo test --locked --workspace`, the C ABI smoke test
+and the Python tests on Linux when a pull request is opened or marked ready for review. Drafts and
+later pushes start nothing. Comment `/ci` on the pull request to run it for the last commit.
+
+The isolated browser fixture is its own check. It shows as skipped when the runner has no
+`/usr/bin/chromium`. Chromium keeps its sandbox: Ubuntu 24.04 blocks the user namespaces it needs, so
+the job loads an AppArmor profile that allows them for this one program. The Kotlin CLI, the
+transport comparison and the macOS, Windows and Linux guest checks do not run there, so a green run
+is not native acceptance.
+
 The C ABI is documented in [octo.h](../crates/ffi/include/octo.h). The ABI exposes a version, borrowed immutable capability JSON and a versioned synthetic fixture handle. No arbitrary process execution, global input, or network listener is exposed. The real MCP probe compares its output against the C example or CLI's JSON receipt (see [probe instructions](../tools/mcp-probe/README.md)).
 
 ### Tessera inspector

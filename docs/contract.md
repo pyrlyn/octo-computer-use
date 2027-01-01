@@ -145,7 +145,7 @@ In guest mode `--stream-revoke`, keep the verified stream open until the human s
 
 ### Isolated browser fixture
 
-Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback.
+Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback. A DevTools reply that arrives after its call timed out is dropped. A DevTools message over 256 KiB is skipped, so the call it answers returns `timed_out` and later calls still work. A pipe that ended returns `unverified`, not `timed_out`.
 
 ### Optional ScreenCaptureKit provider
 
