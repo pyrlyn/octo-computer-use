@@ -3,13 +3,9 @@
 #![cfg(any(target_os = "macos", target_os = "linux"))]
 mod pipe;
 use octo_core::session::*;
-use pipe::Pipe;
+use pipe::{LAUNCH_LIMIT, Pipe};
 use serde_json::Value;
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{cell::RefCell, rc::Rc, time::Instant};
 
 pub struct Browser {
     pipe: Rc<RefCell<Option<Pipe>>>,
@@ -37,7 +33,7 @@ impl Browser {
     fn launch(policy: &Policy) -> Result<Self, Status> {
         policy.permitted(false)?;
         let mut pipe = Pipe::start().map_err(|_| Status::Unsupported)?;
-        let tab = pipe.setup(Instant::now() + Duration::from_secs(10))?;
+        let tab = pipe.setup(Instant::now() + LAUNCH_LIMIT)?;
         Ok(Self {
             pipe: Rc::new(RefCell::new(Some(pipe))),
             target: Target {
@@ -84,6 +80,7 @@ impl Adapter for Browser {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::time::Duration;
     #[test]
     fn disabled_before_launch_and_missing_semantic_control() {
         assert!(matches!(

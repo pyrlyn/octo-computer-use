@@ -16,6 +16,10 @@ const BINARY: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chro
 #[cfg(target_os = "linux")]
 const BINARY: &str = "/usr/bin/chromium";
 
+/// How long the browser may take to start and show the page. The first start after a boot reads
+/// the whole browser from disk: on a hosted CI runner that alone took over 10 seconds.
+pub(crate) const LAUNCH_LIMIT: Duration = Duration::from_secs(30);
+
 /// Largest accepted message, including its NUL terminator.
 const MAX_MESSAGE: u64 = 262_144;
 
