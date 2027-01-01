@@ -1,5 +1,6 @@
 dependsOn:
   - core
+  - ffi
 tasks:
   build:
     command: 'cargo build --locked -p octo-mcp'

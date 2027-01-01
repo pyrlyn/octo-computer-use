@@ -11,6 +11,27 @@ The v0 table below remains a proposal. See the v1 synthetic subset below. Defaul
 | act | octo act --request FILE --json | octo_act |
 | close_session | octo session close --session SESSION --json | octo_close_session |
 
+### What works today
+
+Version 1 implements a part of this table, for the synthetic fixture only. Whether the other
+operations are implemented on the fake adapter or leave the table is an open decision
+([#47](https://github.com/pyrlyn/octo-computer-use/issues/47)).
+
+| v0 operation | Version 1 |
+| --- | --- |
+| capabilities | Works as `octo doctor --json`, `octo_capabilities` and `octo_capabilities_json` |
+| list_targets | Not implemented. The host names the one target |
+| open_session, observe, close_session | Work as `open`, `observe` and `close` in the [session envelope](#session-envelope-v1) |
+| act | Works as `act`, which toggles the one named checkbox. Click, scroll, text and key chords are not implemented |
+
+The separate `octo targets`, `octo session open`, `octo observe`, `octo act` and `octo session close`
+commands do not exist. One `octo session --json` process takes all envelopes, and so does the
+`octo_session` MCP tool. An unknown operation returns `invalid_request` on every transport.
+`cargo test -p octo-mcp --test parity` compares the results and errors of the Rust API, the C ABI
+under the CLI and the MCP server.
+
+### Proposed session handles
+
 All transports share the same policy decisions. Session IDs are opaque. Multiple CLI invocations require a shared, per-user local session handle with a private IPC endpoint, or a persistent local CLI process; a new process must not silently acquire a fresh session or wider target scope.
 
 ## Action envelope
@@ -65,6 +86,15 @@ must issue a new grant after revocation. A missing input grant returns
 read again. Matching request IDs within an active session return cached results.
 Adapters must honor per-call deadlines and recheck identity immediately before
 dispatch. A blocking provider needs its own isolation.
+
+### Session lifecycle
+
+One engine holds one grant and opens at most one session at a time. A successful `close`, a
+revocation or an expired session ends the grant, not only the session. The request that finds the
+session expired returns `session_expired`. After that, and after a close or a revocation, every
+request that needs the session returns `denied`, and so does every new `open`. To continue, the host
+builds a new engine with a new grant. For the synthetic transports that is a new process or a new
+fixture handle.
 
 ## Persistent synthetic transports ([PR #11](https://github.com/pyrlyn/octo-computer-use/pull/11))
 

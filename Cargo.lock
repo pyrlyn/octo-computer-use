@@ -590,6 +590,7 @@ name = "octo-mcp"
 version = "0.0.0"
 dependencies = [
  "octo-core",
+ "octo-ffi",
  "serde_json",
 ]
 
