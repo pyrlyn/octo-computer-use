@@ -54,7 +54,12 @@ impl Pipe {
             .arg(format!("--user-data-dir={}", profile.path().display()))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            // The explicit browser test shows why a launch failed. The library stays silent.
+            .stderr(if cfg!(test) {
+                Stdio::inherit()
+            } else {
+                Stdio::null()
+            })
             .fd_mappings(vec![
                 FdMapping {
                     parent_fd: requests.into(),
