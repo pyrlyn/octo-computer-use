@@ -97,6 +97,22 @@ workflows: ci: {
 			steps: [
 				for step in _rust {step},
 				{
+					// Ubuntu 24.04 gives unprivileged user namespaces only to programs with an AppArmor profile
+					// that allows them, and has none for this Chromium. Without them its sandbox cannot start.
+					name: "Let Chromium start its sandbox"
+					run: """
+						sysctl --ignore kernel.apparmor_restrict_unprivileged_userns
+						sudo apparmor_parser --replace <<EOF
+						abi <abi/4.0>,
+						include <tunables/global>
+						profile octo-chromium $(readlink -f /usr/bin/chromium) flags=(unconfined) {
+						  userns,
+						}
+						EOF
+
+						"""
+				},
+				{
 					// `cargo test` also succeeds when the name matches no test.
 					name: "Run the ignored browser test"
 					run: """
