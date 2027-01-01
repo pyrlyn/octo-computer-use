@@ -1,12 +1,11 @@
 //! Adapter for the bundled page.
-use crate::{host, pipe::Pipe};
+use crate::{
+    host,
+    pipe::{LAUNCH_LIMIT, Pipe},
+};
 use octo_core::session::*;
 use serde_json::Value;
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{cell::RefCell, rc::Rc, time::Instant};
 
 pub struct Browser {
     pipe: Rc<RefCell<Option<Pipe>>>,
@@ -34,7 +33,7 @@ impl Browser {
     pub(crate) fn launch(policy: &Policy) -> Result<Self, Status> {
         policy.permitted(false)?;
         let mut pipe = Pipe::start().map_err(|_| Status::Unsupported)?;
-        pipe.setup(Instant::now() + Duration::from_secs(10))?;
+        pipe.setup(Instant::now() + LAUNCH_LIMIT)?;
         Ok(Self {
             pipe: Rc::new(RefCell::new(Some(pipe))),
             target: host::target(),
@@ -78,6 +77,7 @@ impl Adapter for Browser {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::time::Duration;
     #[test]
     fn disabled_before_launch_and_missing_semantic_control() {
         assert!(matches!(

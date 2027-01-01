@@ -13,6 +13,13 @@ python3 tools/mcp-probe/probe.py
 apps/cli/build/bin/host/debugExecutable/octo.kexe doctor --json | python3 tools/mcp-probe/probe.py --expect-stdin
 ```
 
+To compare only the linked C example with the server, without the Kotlin CLI:
+
+```sh
+cargo build --locked -p octo-ffi -p octo-mcp
+bash tools/mcp-probe/abi.sh
+```
+
 Build without overriding Cargo's target directory for this command. With
 `--expect-stdin`, pass one JSON object followed by EOF (maximum 64 KiB). On
 success stdout contains one JSON object. Handshake, schema, parity, timeout and
