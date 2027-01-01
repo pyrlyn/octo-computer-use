@@ -1,4 +1,4 @@
-use octo_core::fixture::Runtime;
+use octo_core::{fixture::Runtime, session::Endpoint};
 use std::{
     ffi::{CStr, CString, c_char},
     panic::{AssertUnwindSafe, catch_unwind},
@@ -6,7 +6,7 @@ use std::{
 };
 
 pub struct OctoFixture {
-    runtime: Runtime,
+    runtime: Box<dyn Endpoint>,
     reply: CString,
 }
 
@@ -20,7 +20,10 @@ pub unsafe extern "C" fn octo_fixture_new_v1(abi: u32, option: *const c_char) ->
     catch_unwind(|| {
         // SAFETY: checked non-null, caller supplies a terminated string.
         let selector = unsafe { CStr::from_ptr(option) }.to_str().ok()?;
-        let runtime = Runtime::start(selector)?;
+        let runtime: Box<dyn Endpoint> = match Runtime::start(selector) {
+            Some(fixture) => Box::new(fixture),
+            None => octo_browser::start(selector)?,
+        };
         Some(Box::into_raw(Box::new(OctoFixture {
             runtime,
             reply: CString::default(),

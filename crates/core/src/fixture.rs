@@ -150,3 +150,13 @@ impl Runtime {
         serde_json::to_string(&self.engine.execute_json(bytes)).expect("serializable receipt")
     }
 }
+
+impl Endpoint for Runtime {
+    fn target(&self) -> Target {
+        target()
+    }
+
+    fn call(&mut self, bytes: &[u8]) -> String {
+        Runtime::call(self, bytes)
+    }
+}

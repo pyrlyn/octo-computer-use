@@ -135,6 +135,15 @@ pub enum Dispatch {
     Uncertain(Status),
 }
 
+/// One host-selected session behind a transport. The host picks it when the process starts; a
+/// request can never add or widen one.
+pub trait Endpoint {
+    /// The only target that `open` accepts.
+    fn target(&self) -> Target;
+    /// Answers one UTF-8 JSON envelope with one JSON reply.
+    fn call(&mut self, bytes: &[u8]) -> String;
+}
+
 pub trait Adapter {
     fn read(&mut self, deadline: Instant) -> Result<Reading, Status>;
     /// Revalidate the exact reading at dispatch. Never retry on uncertainty.

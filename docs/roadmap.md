@@ -56,6 +56,12 @@ Bind one bus owner, exact active window and direct child. A Wayland grant requir
 
 [PR #33](https://github.com/pyrlyn/octo-computer-use/pull/33) added `--stream-revoke` for [#32](https://github.com/pyrlyn/octo-computer-use/issues/32). GNOME and KDE both passed [external revocation during a live window stream](../crates/linux/README.md#manual-revocation). After three verified color changes the guest desktop stopped sharing. Both probes received `Session.Closed`, refused observation and capture on the original grant and confirmed PipeWire shutdown. A viewer disconnect or a lost bus alone cannot pass the check.
 
+### Browser session behind the transports (#46)
+
+The CLI, MCP and the C ABI serve the bundled browser page with `--browser=...`. Still open in
+[#46](https://github.com/pyrlyn/octo-computer-use/issues/46): a run through the transports with a
+real browser, and the Windows and Linux sessions.
+
 ### Isolated browser fixture ([PR #17](https://github.com/pyrlyn/octo-computer-use/pull/17), #7)
 
 Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter.
