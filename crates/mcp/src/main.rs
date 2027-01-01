@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use octo_core::fixture::Runtime;
+use octo_core::{fixture::Runtime, session::Endpoint};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Read, Write};
 
@@ -24,7 +24,7 @@ fn handle(msg: Value, phase: &mut Phase) -> Option<Value> {
     respond(msg, phase, None)
 }
 
-fn respond(msg: Value, phase: &mut Phase, fixture: Option<&mut Runtime>) -> Option<Value> {
+fn respond(msg: Value, phase: &mut Phase, session: Option<&mut dyn Endpoint>) -> Option<Value> {
     let id = msg.get("id").cloned().unwrap_or(Value::Null);
     if !(id.is_null() || id.is_i64() || id.is_u64() || id.is_string()) {
         return Some(error(Value::Null, -32600, "Invalid Request"));
@@ -69,14 +69,23 @@ fn respond(msg: Value, phase: &mut Phase, fixture: Option<&mut Runtime>) -> Opti
                 "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
                 "annotations":{"readOnlyHint":true}
             })];
-            if fixture.is_some() {
+            if let Some(session) = session {
+                let target = session.target();
+                let ops = if target.app == "octo.fixture" {
+                    json!(["open", "observe", "act", "close", "oracle"])
+                } else {
+                    json!(["open", "observe", "act", "close"])
+                };
                 tools.push(json!({
-                    "name":"octo_session","description":"Synthetic fixture only. Open octo.fixture/settings, observe, toggle notifications once or close.",
+                    "name":"octo_session","description":format!(
+                        "Synthetic fixture only. Open {}/{}, observe, toggle notifications once or close.",
+                        target.app, target.window
+                    ),
                     "inputSchema":{"type":"object","properties":{
                         "version":{"const":1},
                         "request":{"type":"object","properties":{
-                            "op":{"enum":["open","observe","act","close","oracle"]},
-                            "target":{"type":"object","properties":{"app":{"const":"octo.fixture"},"window":{"const":"settings"}}},
+                            "op":{"enum":ops},
+                            "target":{"type":"object","properties":{"app":{"const":target.app},"window":{"const":target.window}}},
                             "session_id":{"type":"string"},"snapshot_id":{"type":"string"},
                             "element_id":{"type":"string"},"request_id":{"type":"string"}
                         },"required":["op"],"additionalProperties":false}
@@ -85,12 +94,12 @@ fn respond(msg: Value, phase: &mut Phase, fixture: Option<&mut Runtime>) -> Opti
             }
             json!({"tools":tools})
         }
-        "tools/call" if msg["params"]["name"] == "octo_session" && fixture.is_some() => {
+        "tools/call" if msg["params"]["name"] == "octo_session" && session.is_some() => {
             let args = &msg["params"]["arguments"];
             if !args.is_object() {
                 return Some(error(id, -32602, "Expected session envelope"));
             }
-            let text = fixture?.call(args.to_string().as_bytes());
+            let text = session?.call(args.to_string().as_bytes());
             let result: Value = serde_json::from_str(&text).expect("fixture JSON");
             json!({"isError":result["status"]!="ok","structuredContent":result,"content":[{"type":"text","text":text}]})
         }
@@ -113,11 +122,19 @@ fn respond(msg: Value, phase: &mut Phase, fixture: Option<&mut Runtime>) -> Opti
     Some(json!({"jsonrpc":"2.0","id":id,"result":payload}))
 }
 
+/// The one session that a host option selects. A client can never choose or add one.
+fn start(option: &str) -> Option<Box<dyn Endpoint>> {
+    match Runtime::start(option) {
+        Some(fixture) => Some(Box::new(fixture)),
+        None => octo_browser::start(option),
+    }
+}
+
 fn main() -> io::Result<()> {
     let mut options = std::env::args().skip(1);
-    let mut fixture = options
+    let mut session = options
         .next()
-        .map(|s| Runtime::start(&s).ok_or(io::ErrorKind::InvalidInput))
+        .map(|s| start(&s).ok_or(io::ErrorKind::InvalidInput))
         .transpose()?;
     if options.next().is_some() {
         return Err(io::ErrorKind::InvalidInput.into());
@@ -142,7 +159,7 @@ fn main() -> io::Result<()> {
             ));
         }
         let response = match serde_json::from_slice(&bytes) {
-            Ok(v) => respond(v, &mut phase, fixture.as_mut()),
+            Ok(v) => respond(v, &mut phase, session.as_deref_mut().map(|s| s as _)),
             Err(_) => Some(error(Value::Null, -32700, "Parse error")),
         };
         if let Some(v) = response {
@@ -232,5 +249,27 @@ mod fixture_tests {
         let reply = respond(call, &mut state, Some(&mut disabled)).unwrap();
         assert_eq!(reply["result"]["structuredContent"]["status"], "disabled");
         assert_eq!(reply["result"]["isError"], true);
+    }
+
+    #[test]
+    fn the_browser_session_is_offered_with_its_own_target() {
+        let list = json!({"jsonrpc":"2.0","id":1,"method":"tools/list"});
+        let mut state = Phase::Ready;
+        let mut browser = start("--browser=disabled").unwrap();
+        let reply = respond(list, &mut state, Some(&mut *browser)).unwrap();
+        let request = &reply["result"]["tools"][1]["inputSchema"]["properties"]["request"];
+        let target = &request["properties"]["target"]["properties"];
+        assert_eq!(target["app"]["const"], "octo.browser.fixture");
+        assert_eq!(target["window"]["const"], "settings");
+        let call = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{
+            "name":"octo_session","arguments":{"version":1,"request":{"op":"open",
+            "target":{"app":"octo.browser.fixture","window":"settings"}}}}});
+        let reply = respond(call, &mut state, Some(&mut *browser)).unwrap();
+        assert_eq!(
+            reply["result"]["structuredContent"],
+            json!({"status":"disabled"})
+        );
+        assert_eq!(reply["result"]["isError"], true);
+        assert!(start("--browser=https://example.com").is_none());
     }
 }

@@ -117,7 +117,7 @@ workflows: ci: {
 					name: "Run the ignored browser test"
 					run: """
 						set -o pipefail
-						cargo test --locked -p octo-browser --lib tests::isolated_checkbox -- --ignored --exact | tee browser.log
+						cargo test --locked -p octo-browser --lib page::tests::isolated_checkbox -- --ignored --exact | tee browser.log
 						grep -q '^test result: ok. 1 passed;' browser.log
 
 						"""

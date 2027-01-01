@@ -53,7 +53,7 @@ private fun validInspector(options: List<String>): Boolean {
 @OptIn(ExperimentalForeignApi::class)
 fun main(args: Array<String>) {
     if (args.contentEquals(arrayOf("--help"))) {
-        println("Usage: octo doctor --json | octo session --json [--fixture=SCENARIO] | octo inspect [--snapshot=FILE [--size=WxH]]")
+        println("Usage: octo doctor --json | octo session --json [--fixture=SCENARIO | --browser=MODE] | octo inspect [--snapshot=FILE [--size=WxH]]")
         return
     }
     if (octo_abi_version() != OCTO_ABI_VERSION) fail("ABI_MISMATCH", 1)

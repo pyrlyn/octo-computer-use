@@ -15,6 +15,10 @@ int main(void) {
     const char *reply = octo_fixture_call_v1(lab, req, sizeof(req)-1);
     if (!reply || strcmp(reply, "{\"status\":\"disabled\"}")) return 5;
     octo_fixture_free_v1(lab);
+    lab = octo_fixture_new_v1(1, "--browser=disabled");
+    reply = lab ? octo_fixture_call_v1(lab, req, sizeof(req)-1) : NULL;
+    if (!reply || strcmp(reply, "{\"status\":\"disabled\"}")) return 6;
+    octo_fixture_free_v1(lab);
     octo_fixture_free_v1(NULL);
     puts(value);
     return 0;

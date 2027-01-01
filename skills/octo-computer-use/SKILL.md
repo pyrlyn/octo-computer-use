@@ -36,6 +36,8 @@ For synthetic QA only, [PR #11](https://github.com/pyrlyn/octo-computer-use/pull
 keeps a session in one process to prevent accidental grant renewal. Use the
 [v1 examples](../../docs/contract.md) after `moon run mcp-probe:smoke`.
 The fixture oracle and its checked value say nothing about a real desktop.
+A host that starts Octo with `--browser=...` serves one bundled page in a disposable
+browser. It cannot open a URL. Treat `unsupported` as a stop: there is no fallback.
 
 To check all three interfaces run `moon run fixture-qa:verify` and inspect
 failed and skipped counts separately. The [offline viewer](../../tools/fixture-qa/README.md)

@@ -147,6 +147,10 @@ In guest mode `--stream-revoke`, keep the verified stream open until the human s
 
 Use a fresh profile, a new browser context and a private pipe. Resolve the named checkbox once, recheck the page generation and verify state through a fresh observation and an independent event counter. Only the bundled local page is supported. No external URLs, persistent profile, desktop input or screenshot fallback. A DevTools reply that arrives after its call timed out is dropped. A DevTools message over 256 KiB is skipped, so the call it answers returns `timed_out` and later calls still work. A pipe that ended returns `unverified`, not `timed_out`.
 
+The CLI, MCP and the C ABI serve this page too. The host starts them with `--browser=approved`, `observe-only`, `denied` or `disabled` in place of `--fixture=...`. The requests and replies are the same, and the only target is `{"app":"octo.browser.fixture","window":"settings"}`. There is no `oracle` request. `disabled` starts no browser. Without a supported browser every request returns `unsupported`; the session never falls back to another adapter.
+
+A DevTools reply that arrives after its call timed out is dropped. A DevTools message over 256 KiB is skipped, so the call it answers returns `timed_out` and later calls still work. A pipe that ended returns `unverified`, not `timed_out`.
+
 ### Optional ScreenCaptureKit provider
 
 The guest host must supply one previously approved synthetic window with matching PID, identity, dimensions and lifetime. Capture one frame only after AX fallback and a separate capture grant. The default build leaves this feature off.

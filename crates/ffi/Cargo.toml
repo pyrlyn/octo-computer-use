@@ -9,4 +9,5 @@ name = "octo_ffi"
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
+octo-browser = { path = "../browser" }
 octo-core = { path = "../core" }

@@ -17,7 +17,8 @@ uint32_t octo_abi_version(void);
 const char *octo_capabilities_json(void);
 
 /* Additive ABI 1 extension for a synthetic session only. Pass the checked
- * ABI version and a NUL-terminated --fixture=... selector. Null on failure.
+ * ABI version and a NUL-terminated --fixture=... selector, or --browser=... for the
+ * bundled page in a disposable browser. Null on failure.
  * The caller owns the handle, confines it to one thread, and frees it once. */
 typedef struct OctoFixture OctoFixture;
 OctoFixture *octo_fixture_new_v1(uint32_t abi, const char *option);
